@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -70,7 +71,6 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
   bool _isLoading = true;
   Timer? _loadingTimer;
 
-  // Controllers start EMPTY as requested (must be typed manually)
   late final TextEditingController _namaController;
   late final TextEditingController _kelasController;
   late final TextEditingController _sekolahController;
@@ -87,7 +87,6 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
     _kelasController.addListener(() => setState(() {}));
     _sekolahController.addListener(() => setState(() {}));
 
-    // Loading animation: pulse/breathing
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 900),
@@ -97,7 +96,6 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
 
-    // Transition animation: logo moves up
     _transitionController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1200),
@@ -163,7 +161,6 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
   void _onLoginPressed() {
     final enteredName = _namaController.text.trim();
 
-    // Check if name is registered (registered user: Eca)
     if (enteredName.toLowerCase() != 'eca') {
       showDialog(
         context: context,
@@ -202,7 +199,6 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
       return;
     }
 
-    // Name is valid -> navigate to Home Screen
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
         builder: (context) => HomeScreen(userName: enteredName),
@@ -223,7 +219,6 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
 
             return Stack(
               children: [
-                // LOGO (Center on loading, smoothly glides up to top)
                 Align(
                   alignment: Alignment(0.0, yAlignment),
                   child: Padding(
@@ -238,8 +233,6 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
                     ),
                   ),
                 ),
-
-                // FORM LOGIN (Isi Data Diri)
                 if (!_isLoading)
                   Positioned.fill(
                     child: FadeTransition(
@@ -257,8 +250,6 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
                                   crossAxisAlignment: CrossAxisAlignment.stretch,
                                   children: [
                                     const SizedBox(height: 220),
-
-                                    // Title
                                     Center(
                                       child: Text(
                                         'Isi Data Diri',
@@ -271,8 +262,6 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
                                       ),
                                     ),
                                     const SizedBox(height: 28),
-
-                                    // Field: Nama
                                     Text(
                                       'Nama',
                                       style: GoogleFonts.fredoka(
@@ -287,8 +276,6 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
                                       hintText: 'Masukkan nama',
                                     ),
                                     const SizedBox(height: 18),
-
-                                    // Field: Kelas
                                     Text(
                                       'Kelas',
                                       style: GoogleFonts.fredoka(
@@ -303,8 +290,6 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
                                       hintText: 'Masukkan kelas',
                                     ),
                                     const SizedBox(height: 18),
-
-                                    // Field: Asal Sekolah
                                     Text(
                                       'Asal Sekolah',
                                       style: GoogleFonts.fredoka(
@@ -319,8 +304,6 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
                                       hintText: 'Masukkan asal sekolah',
                                     ),
                                     const SizedBox(height: 52),
-
-                                    // Button: Mulai Belajar
                                     Center(
                                       child: SizedBox(
                                         width: 190,
@@ -420,6 +403,14 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _navigateToQuizGame() {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (context) => QuizGameMenuScreen(userName: widget.userName),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -472,7 +463,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 20),
 
-                  // Menu 1: Materi (Yellow Card)
+                  // Menu 1: Materi
                   _buildMenuCard(
                     bgColor: AppPalette.yellow,
                     iconAsset: 'images/icons/Materi.png',
@@ -483,18 +474,18 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Menu 2: Quiz Game (Lavender Card)
+                  // Menu 2: Quiz Game
                   _buildMenuCard(
                     bgColor: AppPalette.lavender,
                     iconAsset: 'images/icons/QuizGame.png',
                     title: 'Quiz Game',
                     subtitle: 'Uji kemampuanmu\ndengan seru',
                     buttonColor: AppPalette.accentLavender,
-                    onTap: () {},
+                    onTap: _navigateToQuizGame,
                   ),
                   const SizedBox(height: 16),
 
-                  // Menu 3: Progress (Pink Card)
+                  // Menu 3: Progress
                   _buildMenuCard(
                     bgColor: AppPalette.pink,
                     iconAsset: 'images/icons/Progress.png',
@@ -505,7 +496,7 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                   const SizedBox(height: 16),
 
-                  // Menu 4: Tanya AI (Blue Card)
+                  // Menu 4: Tanya AI
                   _buildMenuCard(
                     bgColor: AppPalette.blue,
                     iconAsset: 'images/icons/TanyaAI.png',
@@ -517,8 +508,6 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
-
-            // Bottom Navigation Dock
             _buildBottomNav(),
           ],
         ),
@@ -711,7 +700,6 @@ class MateriScreen extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            // Top App Bar with back button and title
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
               child: Stack(
@@ -754,13 +742,10 @@ class MateriScreen extends StatelessWidget {
                 ],
               ),
             ),
-
-            // Content List
             Expanded(
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                 children: [
-                  // Card 1: Mengenal Bilangan
                   _buildMateriItemCard(
                     bgColor: AppPalette.pink,
                     iconWidget: Image.asset(
@@ -775,8 +760,6 @@ class MateriScreen extends StatelessWidget {
                     accentColor: AppPalette.accentPink,
                   ),
                   const SizedBox(height: 14),
-
-                  // Card 2: Penjumlahan & Pengurangan
                   _buildMateriItemCard(
                     bgColor: AppPalette.blue,
                     iconWidget: Image.asset(
@@ -791,8 +774,6 @@ class MateriScreen extends StatelessWidget {
                     accentColor: AppPalette.accentBlue,
                   ),
                   const SizedBox(height: 14),
-
-                  // Card 3: Bentuk Geometri
                   _buildMateriItemCard(
                     bgColor: AppPalette.yellow,
                     iconWidget: Image.asset(
@@ -807,8 +788,6 @@ class MateriScreen extends StatelessWidget {
                     accentColor: AppPalette.accentYellow,
                   ),
                   const SizedBox(height: 14),
-
-                  // Card 4: Perbandingan Ukuran
                   _buildMateriItemCard(
                     bgColor: AppPalette.lavender,
                     iconWidget: SizedBox(
@@ -849,8 +828,6 @@ class MateriScreen extends StatelessWidget {
                     accentColor: AppPalette.accentLavender,
                   ),
                   const SizedBox(height: 24),
-
-                  // Bottom Mascot Speech Bubble
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
@@ -920,7 +897,6 @@ class MateriScreen extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // White rounded box for icon
           Container(
             width: 58,
             height: 58,
@@ -931,8 +907,6 @@ class MateriScreen extends StatelessWidget {
             child: Center(child: iconWidget),
           ),
           const SizedBox(width: 14),
-
-          // Title & Progress Bar
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -968,8 +942,6 @@ class MateriScreen extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 10),
-
-          // Mulai button
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             decoration: BoxDecoration(
@@ -986,6 +958,1728 @@ class MateriScreen extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+// ==========================================
+// 4. QUIZ GAME MENU SCREEN (Gambar 1 dari upload baru)
+// ==========================================
+class QuizGameMenuScreen extends StatelessWidget {
+  final String userName;
+  const QuizGameMenuScreen({super.key, required this.userName});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppPalette.cream,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withAlpha(12),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: IconButton(
+                        icon: const Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: Color(0xFF8A6FE8),
+                          size: 18,
+                        ),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ),
+                  ),
+                  Text(
+                    'Quiz Game',
+                    style: GoogleFonts.fredoka(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w700,
+                      color: AppPalette.textDark,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 12.0),
+                child: Column(
+                  children: [
+                    Expanded(
+                      child: GridView.count(
+                        crossAxisCount: 2,
+                        crossAxisSpacing: 16,
+                        mainAxisSpacing: 16,
+                        childAspectRatio: 0.85,
+                        children: [
+                          // 1. Spin Game
+                          _buildGridCard(
+                            bgColor: AppPalette.pink,
+                            iconWidget: _buildWheelIcon(),
+                            title: 'Spin Game',
+                            buttonColor: AppPalette.accentPink,
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => SpinGameScreen(userName: userName),
+                                ),
+                              );
+                            },
+                          ),
+                          // 2. Menjodohkan
+                          _buildGridCard(
+                            bgColor: AppPalette.lavender,
+                            iconWidget: _buildMatchingIcon(),
+                            title: 'Menjodohkan',
+                            buttonColor: AppPalette.accentLavender,
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => MenjodohkanScreen(userName: userName),
+                                ),
+                              );
+                            },
+                          ),
+                          // 3. Flash Card
+                          _buildGridCard(
+                            bgColor: AppPalette.blue,
+                            iconWidget: _buildFlashCardIcon(),
+                            title: 'Flash Card',
+                            buttonColor: AppPalette.accentBlue,
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => FlashCardScreen(userName: userName),
+                                ),
+                              );
+                            },
+                          ),
+                          // 4. Hasil Quiz
+                          _buildGridCard(
+                            bgColor: AppPalette.yellow,
+                            iconWidget: _buildResultIcon(),
+                            title: 'Hasil Quiz',
+                            buttonColor: AppPalette.accentYellow,
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => HasilQuizScreen(userName: userName),
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Bottom Mascot banner
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Image.asset(
+                          'images/icons/Bintang.png',
+                          width: 82,
+                          height: 82,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(20),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withAlpha(8),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
+                            ),
+                            child: Text(
+                              'Ayo pilih satu permainan!',
+                              style: GoogleFonts.fredoka(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                                color: AppPalette.textDark,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGridCard({
+    required Color bgColor,
+    required Widget iconWidget,
+    required String title,
+    required Color buttonColor,
+    required VoidCallback onTap,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(24),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(8),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(24),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                SizedBox(height: 58, child: Center(child: iconWidget)),
+                const SizedBox(height: 10),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: GoogleFonts.fredoka(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppPalette.textDark,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Container(
+                  width: 38,
+                  height: 38,
+                  decoration: BoxDecoration(
+                    color: buttonColor,
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.arrow_forward_rounded,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildWheelIcon() {
+    return SizedBox(
+      width: 54,
+      height: 54,
+      child: CustomPaint(
+        painter: WheelMiniPainter(),
+      ),
+    );
+  }
+
+  Widget _buildMatchingIcon() {
+    return SizedBox(
+      width: 60,
+      height: 40,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Positioned(
+            left: 0,
+            child: Container(
+              width: 26,
+              height: 32,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFB6C1),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Center(
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 0,
+            child: Container(
+              width: 26,
+              height: 32,
+              decoration: BoxDecoration(
+                color: const Color(0xFFB8A2F8),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Center(
+                child: Container(
+                  width: 10,
+                  height: 10,
+                  decoration: const BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Container(
+            width: 22,
+            height: 2.5,
+            color: const Color(0xFF8A6FE8),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildFlashCardIcon() {
+    return SizedBox(
+      width: 50,
+      height: 48,
+      child: Stack(
+        children: [
+          Positioned(
+            left: 0,
+            top: 4,
+            child: Container(
+              width: 36,
+              height: 40,
+              decoration: BoxDecoration(
+                color: const Color(0xFFBBE5FB),
+                borderRadius: BorderRadius.circular(8),
+              ),
+            ),
+          ),
+          Positioned(
+            right: 2,
+            top: 0,
+            child: Container(
+              width: 36,
+              height: 40,
+              decoration: BoxDecoration(
+                color: const Color(0xFFFFF099),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: Colors.white, width: 2),
+              ),
+              child: Center(
+                child: Text(
+                  '?',
+                  style: GoogleFonts.fredoka(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF56CCF2),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildResultIcon() {
+    return SizedBox(
+      width: 48,
+      height: 52,
+      child: Stack(
+        children: [
+          Container(
+            width: 40,
+            height: 48,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: const Color(0xFFFFCC66), width: 2),
+            ),
+            child: const Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(Icons.check_rounded, size: 14, color: Color(0xFF26A69A)),
+                Icon(Icons.check_rounded, size: 14, color: Color(0xFF26A69A)),
+              ],
+            ),
+          ),
+          Positioned(
+            right: 0,
+            bottom: 0,
+            child: Container(
+              width: 22,
+              height: 22,
+              decoration: const BoxDecoration(
+                color: Color(0xFFFFB6C1),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.star_rounded, color: Colors.white, size: 16),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class WheelMiniPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2;
+    final colors = [
+      const Color(0xFFB8A2F8),
+      const Color(0xFFFFA3B8),
+      const Color(0xFFFFA962),
+      const Color(0xFFFFD600),
+      const Color(0xFF24D3A7),
+      const Color(0xFF56CCF2),
+    ];
+
+    const sweep = (2 * math.pi) / 6;
+    for (int i = 0; i < 6; i++) {
+      final paint = Paint()..color = colors[i];
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        i * sweep - (math.pi / 2),
+        sweep,
+        true,
+        paint,
+      );
+    }
+
+    final hubPaint = Paint()..color = Colors.white;
+    canvas.drawCircle(center, radius * 0.35, hubPaint);
+
+    final pointerPaint = Paint()..color = const Color(0xFFFF6E2E);
+    final path = Path()
+      ..moveTo(center.dx, 0)
+      ..lineTo(center.dx - 4, -6)
+      ..lineTo(center.dx + 4, -6)
+      ..close();
+    canvas.drawPath(path, pointerPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+// ==========================================
+// 5. SPIN GAME SCREEN (Gambar 2 dari upload baru)
+// ==========================================
+class SpinGameScreen extends StatefulWidget {
+  final String userName;
+  const SpinGameScreen({super.key, required this.userName});
+
+  @override
+  State<SpinGameScreen> createState() => _SpinGameScreenState();
+}
+
+class _SpinGameScreenState extends State<SpinGameScreen>
+    with SingleTickerProviderStateMixin {
+  late AnimationController _spinController;
+  late Animation<double> _spinAnimation;
+
+  double _currentAngle = 0.0;
+  bool _isSpinning = false;
+
+  final TextEditingController _answerController = TextEditingController();
+
+  final List<Map<String, dynamic>> _wheelQuestions = [
+    {'color': Color(0xFFB8A2F8), 'name': 'Ungu', 'question': '45 + 32 = ...?'},
+    {'color': Color(0xFFFFA3B8), 'name': 'Pink', 'question': '75 + 63 = ...?'},
+    {'color': Color(0xFFFFA962), 'name': 'Oranye', 'question': '84 - 29 = ...?'},
+    {'color': Color(0xFFFFD600), 'name': 'Kuning', 'question': '58 + 36 = ...?'},
+    {'color': Color(0xFF24D3A7), 'name': 'Hijau', 'question': '95 - 48 = ...?'},
+    {'color': Color(0xFF56CCF2), 'name': 'Biru', 'question': '67 - 25 = ...?'},
+  ];
+
+  int _selectedColorIndex = 1; // Default to pink: 75 + 63 = ...?
+
+  @override
+  void initState() {
+    super.initState();
+    _spinController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2500),
+    );
+  }
+
+  @override
+  void dispose() {
+    _spinController.dispose();
+    _answerController.dispose();
+    super.dispose();
+  }
+
+  void _spinWheel() {
+    if (_isSpinning) return;
+
+    setState(() {
+      _isSpinning = true;
+    });
+
+    final random = math.Random();
+    final targetIndex = random.nextInt(_wheelQuestions.length);
+    // 6 segments, each is 60 deg (pi/3)
+    const segmentAngle = 2 * math.pi / 6;
+    // Calculate final angle to land targetIndex at top pointer
+    final extraRotations = (4 + random.nextInt(3)) * 2 * math.pi;
+    final targetAngle = extraRotations + (targetIndex * segmentAngle) + (segmentAngle / 2);
+
+    _spinAnimation = Tween<double>(begin: _currentAngle, end: _currentAngle + targetAngle).animate(
+      CurvedAnimation(parent: _spinController, curve: Curves.decelerate),
+    );
+
+    _spinController.forward(from: 0.0).then((_) {
+      setState(() {
+        _currentAngle = (_currentAngle + targetAngle) % (2 * math.pi);
+        _selectedColorIndex = targetIndex;
+        _isSpinning = false;
+      });
+    });
+  }
+
+  void _resetInput() {
+    setState(() {
+      _answerController.clear();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final currentQ = _wheelQuestions[_selectedColorIndex];
+
+    return Scaffold(
+      backgroundColor: AppPalette.cream,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withAlpha(12),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: IconButton(
+                        icon: const Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: Color(0xFF8A6FE8),
+                          size: 18,
+                        ),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ),
+                  ),
+                  Text(
+                    'Spin Game',
+                    style: GoogleFonts.fredoka(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w700,
+                      color: AppPalette.textDark,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                child: Column(
+                  children: [
+                    Text(
+                      'Pilih roda dan jawab soal yang muncul!',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.fredoka(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                        color: AppPalette.textDark,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // WHEEL OF FORTUNE
+                    SizedBox(
+                      width: 250,
+                      height: 250,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          AnimatedBuilder(
+                            animation: _spinController,
+                            builder: (context, child) {
+                              final angle = _isSpinning ? _spinAnimation.value : _currentAngle;
+                              return Transform.rotate(
+                                angle: angle,
+                                child: CustomPaint(
+                                  size: const Size(240, 240),
+                                  painter: BigWheelPainter(),
+                                ),
+                              );
+                            },
+                          ),
+                          // Pointer Triangle at Top
+                          Positioned(
+                            top: 0,
+                            child: CustomPaint(
+                              size: const Size(28, 28),
+                              painter: PointerPainter(),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Button: Putar
+                    ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFFFA756),
+                        foregroundColor: Colors.white,
+                        elevation: 2,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 10),
+                      ),
+                      onPressed: _isSpinning ? null : _spinWheel,
+                      child: Text(
+                        'Putar',
+                        style: GoogleFonts.fredoka(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+
+                    // Soal Card
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withAlpha(10),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        currentQ['question'] as String,
+                        style: GoogleFonts.fredoka(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w700,
+                          color: AppPalette.textDark,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Input Field
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withAlpha(8),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: TextField(
+                        controller: _answerController,
+                        style: GoogleFonts.fredoka(
+                          fontSize: 15,
+                          color: AppPalette.textDark,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Masukkan jawabanmu di sini',
+                          hintStyle: GoogleFonts.fredoka(
+                            color: AppPalette.textHint,
+                            fontSize: 14,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                          border: InputBorder.none,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 36),
+
+                    // Action buttons: Ulangi & Lanjut
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(color: Color(0xFFD3C5F8), width: 1.8),
+                              backgroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                            ),
+                            onPressed: _resetInput,
+                            child: Text(
+                              'Ulangi',
+                              style: GoogleFonts.fredoka(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF8A6FE8),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF8A6FE8),
+                              foregroundColor: Colors.white,
+                              elevation: 2,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                            ),
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => FlashCardScreen(userName: widget.userName),
+                                ),
+                              );
+                            },
+                            child: Text(
+                              'Lanjut',
+                              style: GoogleFonts.fredoka(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class BigWheelPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final radius = size.width / 2;
+    final colors = [
+      const Color(0xFFB8A2F8),
+      const Color(0xFFFFA3B8),
+      const Color(0xFFFFA962),
+      const Color(0xFFFFD600),
+      const Color(0xFF24D3A7),
+      const Color(0xFF56CCF2),
+    ];
+
+    const sweep = (2 * math.pi) / 6;
+    for (int i = 0; i < 6; i++) {
+      final paint = Paint()..color = colors[i];
+      canvas.drawArc(
+        Rect.fromCircle(center: center, radius: radius),
+        i * sweep - (math.pi / 2),
+        sweep,
+        true,
+        paint,
+      );
+    }
+
+    final hubPaint = Paint()..color = Colors.white;
+    canvas.drawCircle(center, radius * 0.28, hubPaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+class PointerPainter extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = const Color(0xFFFF5722);
+    final path = Path()
+      ..moveTo(size.width / 2, size.height)
+      ..lineTo(0, 0)
+      ..lineTo(size.width, 0)
+      ..close();
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter oldDelegate) => false;
+}
+
+// ==========================================
+// 6. FLASH CARD SCREEN (Gambar 3 dari upload baru)
+// ==========================================
+class FlashCardScreen extends StatefulWidget {
+  final String userName;
+  const FlashCardScreen({super.key, required this.userName});
+
+  @override
+  State<FlashCardScreen> createState() => _FlashCardScreenState();
+}
+
+class _FlashCardScreenState extends State<FlashCardScreen> {
+  final TextEditingController _answerController = TextEditingController();
+
+  @override
+  void dispose() {
+    _answerController.dispose();
+    super.dispose();
+  }
+
+  void _resetInput() {
+    setState(() {
+      _answerController.clear();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppPalette.cream,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withAlpha(12),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: IconButton(
+                        icon: const Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: Color(0xFF8A6FE8),
+                          size: 18,
+                        ),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ),
+                  ),
+                  Text(
+                    'Flash Card',
+                    style: GoogleFonts.fredoka(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w700,
+                      color: AppPalette.textDark,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                child: Column(
+                  children: [
+                    const SizedBox(height: 12),
+                    // BIG FLASH CARD (Pink)
+                    Container(
+                      width: double.infinity,
+                      height: 250,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFB8C6),
+                        borderRadius: BorderRadius.circular(28),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withAlpha(12),
+                            blurRadius: 14,
+                            offset: const Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: Center(
+                        child: Text(
+                          '75 + 63 = ...?',
+                          style: GoogleFonts.fredoka(
+                            fontSize: 34,
+                            fontWeight: FontWeight.w700,
+                            color: AppPalette.textDark,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+
+                    // Question prompt
+                    Text(
+                      'Berapa hasil penjumlahan ini?',
+                      style: GoogleFonts.fredoka(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        color: AppPalette.textDark,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Input Field
+                    Container(
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withAlpha(8),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
+                      ),
+                      child: TextField(
+                        controller: _answerController,
+                        style: GoogleFonts.fredoka(
+                          fontSize: 15,
+                          color: AppPalette.textDark,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Masukkan jawabanmu di sini',
+                          hintStyle: GoogleFonts.fredoka(
+                            color: AppPalette.textHint,
+                            fontSize: 14,
+                          ),
+                          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                          border: InputBorder.none,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 48),
+
+                    // Action buttons: Ulangi & Lanjut
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(color: Color(0xFFD3C5F8), width: 1.8),
+                              backgroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                            ),
+                            onPressed: _resetInput,
+                            child: Text(
+                              'Ulangi',
+                              style: GoogleFonts.fredoka(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF8A6FE8),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF8A6FE8),
+                              foregroundColor: Colors.white,
+                              elevation: 2,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                            ),
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => MenjodohkanScreen(userName: widget.userName),
+                                ),
+                              );
+                            },
+                            child: Text(
+                              'Lanjut',
+                              style: GoogleFonts.fredoka(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ==========================================
+// 7. MENJODOHKAN SCREEN (Gambar 4 dari upload baru)
+// ==========================================
+class MenjodohkanScreen extends StatefulWidget {
+  final String userName;
+  const MenjodohkanScreen({super.key, required this.userName});
+
+  @override
+  State<MenjodohkanScreen> createState() => _MenjodohkanScreenState();
+}
+
+class _MenjodohkanScreenState extends State<MenjodohkanScreen> {
+  // Left items (soal)
+  final List<String> _soalList = ['2 + 5', '1 + 5', '3 + 2', '6 + 4'];
+  // Right items (jawaban)
+  final List<String> _jawabanList = ['6', '5', '7', '10'];
+
+  // Stored matches: Map<LeftIndex, RightIndex>
+  final Map<int, int> _matches = {};
+
+  int? _selectedLeftIndex;
+
+  void _onLeftDotTap(int leftIndex) {
+    setState(() {
+      _selectedLeftIndex = leftIndex;
+    });
+  }
+
+  void _onRightDotTap(int rightIndex) {
+    if (_selectedLeftIndex != null) {
+      setState(() {
+        _matches[_selectedLeftIndex!] = rightIndex;
+        _selectedLeftIndex = null;
+      });
+    }
+  }
+
+  void _resetMatches() {
+    setState(() {
+      _matches.clear();
+      _selectedLeftIndex = null;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppPalette.cream,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withAlpha(12),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: IconButton(
+                        icon: const Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: Color(0xFF8A6FE8),
+                          size: 18,
+                        ),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ),
+                  ),
+                  Text(
+                    'Menjodohkan',
+                    style: GoogleFonts.fredoka(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w700,
+                      color: AppPalette.textDark,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24.0),
+              child: Text(
+                'Hubungkan angka dengan jumlah gambar yang sesuai!',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.fredoka(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppPalette.textDark,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            // MATCHING BOARD WITH INTERACTIVE TALI
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final itemHeight = (constraints.maxHeight - 48) / 4;
+
+                    return Stack(
+                      children: [
+                        // Background Line Painter for connecting tali
+                        CustomPaint(
+                          size: Size(constraints.maxWidth, constraints.maxHeight),
+                          painter: MatchingTaliPainter(
+                            matches: _matches,
+                            itemHeight: itemHeight,
+                            width: constraints.maxWidth,
+                            selectedLeft: _selectedLeftIndex,
+                          ),
+                        ),
+
+                        // Two Columns (Soal & Jawaban)
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            // Left Column (Soal)
+                            SizedBox(
+                              width: (constraints.maxWidth - 60) / 2,
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                children: List.generate(4, (index) {
+                                  final isSelected = _selectedLeftIndex == index;
+                                  return Row(
+                                    children: [
+                                      Expanded(
+                                        child: _buildTrainCard(text: _soalList[index]),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      GestureDetector(
+                                        onTap: () => _onLeftDotTap(index),
+                                        child: Container(
+                                          width: 18,
+                                          height: 18,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFFFD600),
+                                            shape: BoxShape.circle,
+                                            border: Border.all(
+                                              color: isSelected ? const Color(0xFF8A6FE8) : Colors.white,
+                                              width: 2.5,
+                                            ),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.black.withAlpha(20),
+                                                blurRadius: 4,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                }),
+                              ),
+                            ),
+
+                            // Right Column (Jawaban)
+                            SizedBox(
+                              width: (constraints.maxWidth - 60) / 2,
+                              child: Column(
+                                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                                children: List.generate(4, (index) {
+                                  return Row(
+                                    children: [
+                                      GestureDetector(
+                                        onTap: () => _onRightDotTap(index),
+                                        child: Container(
+                                          width: 18,
+                                          height: 18,
+                                          decoration: BoxDecoration(
+                                            color: const Color(0xFFFFD600),
+                                            shape: BoxShape.circle,
+                                            border: Border.all(color: Colors.white, width: 2.5),
+                                            boxShadow: [
+                                              BoxShadow(
+                                                color: Colors.black.withAlpha(20),
+                                                blurRadius: 4,
+                                              ),
+                                            ],
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Expanded(
+                                        child: _buildTrainCard(text: _jawabanList[index]),
+                                      ),
+                                    ],
+                                  );
+                                }),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ),
+
+            // Action Buttons: Ulangi & Cek Hasil
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      style: OutlinedButton.styleFrom(
+                        side: const BorderSide(color: Color(0xFFD3C5F8), width: 1.8),
+                        backgroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      onPressed: _resetMatches,
+                      child: Text(
+                        'Ulangi',
+                        style: GoogleFonts.fredoka(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF8A6FE8),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF8A6FE8),
+                        foregroundColor: Colors.white,
+                        elevation: 2,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(24),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                      ),
+                      onPressed: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => HasilQuizScreen(userName: widget.userName),
+                          ),
+                        );
+                      },
+                      child: Text(
+                        'Cek Hasil',
+                        style: GoogleFonts.fredoka(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTrainCard({required String text}) {
+    return Container(
+      height: 72,
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF099),
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(10),
+            blurRadius: 6,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          // White Window
+          Container(
+            margin: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Center(
+              child: Text(
+                text,
+                style: GoogleFonts.fredoka(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                  color: AppPalette.textDark,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class MatchingTaliPainter extends CustomPainter {
+  final Map<int, int> matches;
+  final double itemHeight;
+  final double width;
+  final int? selectedLeft;
+
+  MatchingTaliPainter({
+    required this.matches,
+    required this.itemHeight,
+    required this.width,
+    this.selectedLeft,
+  });
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final leftX = ((width - 60) / 2) + 9;
+    final rightX = width - ((width - 60) / 2) - 9;
+
+    final stepY = size.height / 4;
+
+    final paint = Paint()
+      ..color = const Color(0xFF8A6FE8)
+      ..strokeWidth = 3.5
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    matches.forEach((leftIdx, rightIdx) {
+      final startY = (leftIdx * stepY) + (stepY / 2);
+      final endY = (rightIdx * stepY) + (stepY / 2);
+
+      final path = Path();
+      path.moveTo(leftX, startY);
+      // Gentle curve for "tali" rope effect
+      final controlX1 = leftX + (rightX - leftX) * 0.4;
+      final controlX2 = leftX + (rightX - leftX) * 0.6;
+      path.cubicTo(controlX1, startY, controlX2, endY, rightX, endY);
+
+      canvas.drawPath(path, paint);
+    });
+  }
+
+  @override
+  bool shouldRepaint(covariant MatchingTaliPainter oldDelegate) => true;
+}
+
+// ==========================================
+// 8. HASIL QUIZ SCREEN (Gambar 5 dari upload baru)
+// ==========================================
+class HasilQuizScreen extends StatelessWidget {
+  final String userName;
+  const HasilQuizScreen({super.key, required this.userName});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppPalette.cream,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Container(
+                  width: 44,
+                  height: 44,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withAlpha(12),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: IconButton(
+                    icon: const Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      color: Color(0xFF8A6FE8),
+                      size: 18,
+                    ),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ),
+              ),
+            ),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 28.0),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    // 3 STARS
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        Transform.translate(
+                          offset: const Offset(0, 10),
+                          child: Image.asset('images/icons/Bintang.png', width: 68, height: 68),
+                        ),
+                        const SizedBox(width: 8),
+                        Image.asset('images/icons/Bintang.png', width: 88, height: 88),
+                        const SizedBox(width: 8),
+                        Transform.translate(
+                          offset: const Offset(0, 10),
+                          child: Image.asset('images/icons/Bintang.png', width: 68, height: 68),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Greeting & Title
+                    Text(
+                      'Kerja Bagus, $userName!',
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.fredoka(
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                        color: AppPalette.textDark,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Skor kamu adalah 80',
+                      style: GoogleFonts.fredoka(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                        color: AppPalette.textMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 32),
+
+                    // CIRCULAR SCORE GAUGE
+                    Container(
+                      width: 170,
+                      height: 170,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFE4D9FA), Color(0xFFB8A2F8)],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withAlpha(8),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      padding: const EdgeInsets.all(10),
+                      child: Container(
+                        decoration: const BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              '80',
+                              style: GoogleFonts.fredoka(
+                                fontSize: 46,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF6748D8),
+                              ),
+                            ),
+                            Text(
+                              'dari 100',
+                              style: GoogleFonts.fredoka(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w500,
+                                color: AppPalette.textMuted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 36),
+
+                    // STATS CARDS: Benar & Salah
+                    Row(
+                      children: [
+                        // Benar (Blue card)
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFDBF2FC),
+                              borderRadius: BorderRadius.circular(22),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withAlpha(6),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFF42A5F5),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(Icons.check_rounded, color: Colors.white, size: 24),
+                                ),
+                                const SizedBox(width: 12),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '8',
+                                      style: GoogleFonts.fredoka(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppPalette.textDark,
+                                      ),
+                                    ),
+                                    Text(
+                                      'Benar',
+                                      style: GoogleFonts.fredoka(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w500,
+                                        color: AppPalette.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+
+                        // Salah (Pink card)
+                        Expanded(
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFCDBE6),
+                              borderRadius: BorderRadius.circular(22),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withAlpha(6),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  width: 40,
+                                  height: 40,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFFEC407A),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(Icons.close_rounded, color: Colors.white, size: 24),
+                                ),
+                                const SizedBox(width: 12),
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '2',
+                                      style: GoogleFonts.fredoka(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppPalette.textDark,
+                                      ),
+                                    ),
+                                    Text(
+                                      'Salah',
+                                      style: GoogleFonts.fredoka(
+                                        fontSize: 13,
+                                        fontWeight: FontWeight.w500,
+                                        color: AppPalette.textMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 40),
+
+                    // Action buttons: Ulangi & Selesai
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            style: OutlinedButton.styleFrom(
+                              side: const BorderSide(color: Color(0xFFD3C5F8), width: 1.8),
+                              backgroundColor: Colors.white,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                            ),
+                            onPressed: () {
+                              Navigator.pushReplacement(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => SpinGameScreen(userName: userName),
+                                ),
+                              );
+                            },
+                            child: Text(
+                              'Ulangi',
+                              style: GoogleFonts.fredoka(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF8A6FE8),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: ElevatedButton(
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFF3E9BE5),
+                              foregroundColor: Colors.white,
+                              elevation: 2,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                            ),
+                            onPressed: () {
+                              Navigator.popUntil(context, (route) => route.isFirst);
+                            },
+                            child: Text(
+                              'Selesai',
+                              style: GoogleFonts.fredoka(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
