@@ -398,7 +398,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void _navigateToMateri() {
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (context) => const MateriScreen(),
+        builder: (context) => MateriScreen(userName: widget.userName),
       ),
     );
   }
@@ -691,7 +691,8 @@ class _HomeScreenState extends State<HomeScreen> {
 // 3. MATERI SCREEN (Gambar 2)
 // ==========================================
 class MateriScreen extends StatelessWidget {
-  const MateriScreen({super.key});
+  final String userName;
+  const MateriScreen({super.key, required this.userName});
 
   @override
   Widget build(BuildContext context) {
@@ -758,6 +759,14 @@ class MateriScreen extends StatelessWidget {
                     progressValue: 0.55,
                     progressLabel: '55% selesai',
                     accentColor: AppPalette.accentPink,
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => MengenalBilanganDetailScreen(userName: userName),
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 14),
                   _buildMateriItemCard(
@@ -772,6 +781,7 @@ class MateriScreen extends StatelessWidget {
                     progressValue: 0.40,
                     progressLabel: '40% selesai',
                     accentColor: AppPalette.accentBlue,
+                    onTap: () {},
                   ),
                   const SizedBox(height: 14),
                   _buildMateriItemCard(
@@ -786,6 +796,7 @@ class MateriScreen extends StatelessWidget {
                     progressValue: 0.0,
                     progressLabel: 'Belum dimulai',
                     accentColor: AppPalette.accentYellow,
+                    onTap: () {},
                   ),
                   const SizedBox(height: 14),
                   _buildMateriItemCard(
@@ -826,6 +837,7 @@ class MateriScreen extends StatelessWidget {
                     progressValue: 0.0,
                     progressLabel: 'Belum dimulai',
                     accentColor: AppPalette.accentLavender,
+                    onTap: () {},
                   ),
                   const SizedBox(height: 24),
                   Row(
@@ -881,9 +893,9 @@ class MateriScreen extends StatelessWidget {
     required double progressValue,
     required String progressLabel,
     required Color accentColor,
+    required VoidCallback onTap,
   }) {
     return Container(
-      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: bgColor,
         borderRadius: BorderRadius.circular(22),
@@ -895,73 +907,801 @@ class MateriScreen extends StatelessWidget {
           ),
         ],
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 58,
-            height: 58,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Center(child: iconWidget),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
               children: [
-                Text(
-                  title,
-                  style: GoogleFonts.fredoka(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: AppPalette.textDark,
+                Container(
+                  width: 58,
+                  height: 58,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Center(child: iconWidget),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: GoogleFonts.fredoka(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: AppPalette.textDark,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: LinearProgressIndicator(
+                          value: progressValue,
+                          minHeight: 8,
+                          backgroundColor: Colors.white,
+                          valueColor: AlwaysStoppedAnimation<Color>(accentColor),
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        progressLabel,
+                        style: GoogleFonts.fredoka(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w500,
+                          color: AppPalette.textMuted,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 8),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(6),
-                  child: LinearProgressIndicator(
-                    value: progressValue,
-                    minHeight: 8,
-                    backgroundColor: Colors.white,
-                    valueColor: AlwaysStoppedAnimation<Color>(accentColor),
+                const SizedBox(width: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: accentColor,
+                    borderRadius: BorderRadius.circular(18),
                   ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  progressLabel,
-                  style: GoogleFonts.fredoka(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: AppPalette.textMuted,
+                  child: Text(
+                    'Mulai',
+                    style: GoogleFonts.fredoka(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(width: 10),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            decoration: BoxDecoration(
-              color: accentColor,
-              borderRadius: BorderRadius.circular(18),
-            ),
-            child: Text(
-              'Mulai',
-              style: GoogleFonts.fredoka(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: Colors.white,
+        ),
+      ),
+    );
+  }
+}
+
+// ==========================================
+// 3.1 DETAIL MATERI: MENGENAL BILANGAN (3 Halaman Sesuai Gambar 1, 2, 3)
+// ==========================================
+class MengenalBilanganDetailScreen extends StatefulWidget {
+  final String userName;
+  const MengenalBilanganDetailScreen({super.key, required this.userName});
+
+  @override
+  State<MengenalBilanganDetailScreen> createState() => _MengenalBilanganDetailScreenState();
+}
+
+class _MengenalBilanganDetailScreenState extends State<MengenalBilanganDetailScreen> {
+  int _currentPage = 0; // 0: Halaman 1, 1: Halaman 2, 2: Halaman 3
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppPalette.cream,
+      body: SafeArea(
+        child: Column(
+          children: [
+            // Top App Bar: Back Button & Two-Line Title "Mengenal Bilangan"
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withAlpha(12),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: IconButton(
+                        icon: const Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: Color(0xFF8A6FE8),
+                          size: 18,
+                        ),
+                        onPressed: () {
+                          if (_currentPage > 0) {
+                            setState(() => _currentPage--);
+                          } else {
+                            Navigator.pop(context);
+                          }
+                        },
+                      ),
+                    ),
+                  ),
+                  Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'Mengenal',
+                        style: GoogleFonts.fredoka(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          color: AppPalette.textDark,
+                          height: 1.1,
+                        ),
+                      ),
+                      Text(
+                        'Bilangan',
+                        style: GoogleFonts.fredoka(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          color: AppPalette.textDark,
+                          height: 1.1,
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ),
+            ),
+            const SizedBox(height: 10),
+
+            // Progress Bar and Page Indicator
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 24.0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: (_currentPage + 1) / 3,
+                      minHeight: 8,
+                      backgroundColor: const Color(0xFFEFEFEF),
+                      valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF8A6FE8)),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Halaman ${_currentPage + 1} dari 3',
+                    style: GoogleFonts.fredoka(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppPalette.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+
+            // Scrollable Page Content
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
+                child: Column(
+                  children: [
+                    if (_currentPage == 0) _buildPage1(),
+                    if (_currentPage == 1) _buildPage2(),
+                    if (_currentPage == 2) _buildPage3(),
+                    const SizedBox(height: 24),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // --- HALAMAN 1 (Gambar 1) ---
+  Widget _buildPage1() {
+    return Column(
+      children: [
+        // Top Visual Card: 456 = 400 ratusan + 50 puluhan + 6 satuan
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withAlpha(10),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              Text(
+                '456',
+                style: GoogleFonts.fredoka(
+                  fontSize: 44,
+                  fontWeight: FontWeight.w700,
+                  color: const Color(0xFF7E57C2),
+                ),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    '=',
+                    style: GoogleFonts.fredoka(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF7E57C2),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  // 400 ratusan
+                  _buildDecompositionBox(
+                    bgColor: const Color(0xFFFDE8EF),
+                    numberText: '400',
+                    numberColor: const Color(0xFFC23E72),
+                    labelText: 'ratusan',
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '+',
+                    style: GoogleFonts.fredoka(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF7E57C2),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  // 50 puluhan
+                  _buildDecompositionBox(
+                    bgColor: const Color(0xFFDBF2FC),
+                    numberText: '50',
+                    numberColor: const Color(0xFF2E82C2),
+                    labelText: 'puluhan',
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '+',
+                    style: GoogleFonts.fredoka(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF7E57C2),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  // 6 satuan
+                  _buildDecompositionBox(
+                    bgColor: const Color(0xFFFEF4CD),
+                    numberText: '6',
+                    numberColor: const Color(0xFFD1981E),
+                    labelText: 'satuan',
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+
+        // Explanation Card
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 22),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withAlpha(8),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Text(
+            'Bilangan 456 bisa diuraikan jadi 4 ratusan (400) , 5 puluhan (50) , dan 6 satuan (6) . Perhatikan baik-baik ya!',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.fredoka(
+              fontSize: 16,
+              fontWeight: FontWeight.w400,
+              color: AppPalette.textDark,
+              height: 1.45,
+            ),
+          ),
+        ),
+        const SizedBox(height: 36),
+
+        // Bottom Button: Lanjut
+        SizedBox(
+          width: 190,
+          height: 50,
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF8A6FE8),
+              foregroundColor: Colors.white,
+              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(25),
+              ),
+            ),
+            onPressed: () {
+              setState(() => _currentPage = 1);
+            },
+            child: Text(
+              'Lanjut',
+              style: GoogleFonts.fredoka(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // --- HALAMAN 2 (Gambar 2) ---
+  Widget _buildPage2() {
+    return Column(
+      children: [
+        // Top Visual Card: 245 > 198
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withAlpha(10),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  // 245 (2 ratusan)
+                  Container(
+                    width: 96,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFDE8EF),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '245',
+                          style: GoogleFonts.fredoka(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFFC23E72),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '2 ratusan',
+                          style: GoogleFonts.fredoka(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppPalette.textDark,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  // Circle >
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFF8A6FE8),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Center(
+                      child: Text(
+                        '>',
+                        style: GoogleFonts.fredoka(
+                          fontSize: 26,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                  // 198 (1 ratusan)
+                  Container(
+                    width: 96,
+                    height: 80,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFDE8EF),
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          '198',
+                          style: GoogleFonts.fredoka(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w700,
+                            color: const Color(0xFFC23E72),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '1 ratusan',
+                          style: GoogleFonts.fredoka(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: AppPalette.textDark,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              // Pill: Lihat ratusannya dulu
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFEDE7F6),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  'Lihat ratusannya dulu',
+                  style: GoogleFonts.fredoka(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF8A6FE8),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+
+        // Explanation Card
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 22),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withAlpha(8),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Text(
+            'Bilangan 245 lebih besar daripada 198. Untuk membandingkan bilangan, kita bisa melihat angka dari tempat terbesar terlebih dahulu, yaitu ratusan. Karena 2 ratusan lebih besar dari 1 ratusan, maka 245 lebih besar dari 198.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.fredoka(
+              fontSize: 15,
+              fontWeight: FontWeight.w400,
+              color: AppPalette.textDark,
+              height: 1.45,
+            ),
+          ),
+        ),
+        const SizedBox(height: 28),
+
+        // Bottom Buttons: Sebelumnya & Lanjut
+        SizedBox(
+          width: 190,
+          height: 48,
+          child: OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: Color(0xFFD3C5F8), width: 1.8),
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+            ),
+            onPressed: () {
+              setState(() => _currentPage = 0);
+            },
+            child: Text(
+              'Sebelumnya',
+              style: GoogleFonts.fredoka(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFF8A6FE8),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: 190,
+          height: 50,
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF8A6FE8),
+              foregroundColor: Colors.white,
+              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(25),
+              ),
+            ),
+            onPressed: () {
+              setState(() => _currentPage = 2);
+            },
+            child: Text(
+              'Lanjut',
+              style: GoogleFonts.fredoka(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // --- HALAMAN 3 (Gambar 3) ---
+  Widget _buildPage3() {
+    return Column(
+      children: [
+        // Top Visual Card: 54, 62, 76, 85 with gradient bar
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withAlpha(10),
+                blurRadius: 10,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
+          child: Column(
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                children: [
+                  _buildCircleNumber(numberText: '54', bgColor: const Color(0xFFFDE8EF), textColor: const Color(0xFFC23E72)),
+                  _buildCircleNumber(numberText: '62', bgColor: const Color(0xFFFEF4CD), textColor: const Color(0xFFD1981E)),
+                  _buildCircleNumber(numberText: '76', bgColor: const Color(0xFFE8E0FA), textColor: const Color(0xFF7E57C2)),
+                  _buildCircleNumber(numberText: '85', bgColor: const Color(0xFFDBF2FC), textColor: const Color(0xFF2E82C2)),
+                ],
+              ),
+              const SizedBox(height: 20),
+              // Gradient Line: terkecil -> terbesar
+              Row(
+                children: [
+                  Text(
+                    'terkecil',
+                    style: GoogleFonts.fredoka(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppPalette.textDark,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Container(
+                      height: 6,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(3),
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFFFFA3B8), Color(0xFF8A6FE8)],
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    'terbesar',
+                    style: GoogleFonts.fredoka(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppPalette.textDark,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 20),
+
+        // Explanation Card
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 22),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(24),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withAlpha(8),
+                blurRadius: 10,
+                offset: const Offset(0, 3),
+              ),
+            ],
+          ),
+          child: Text(
+            'Bilangan dapat diurutkan dari yang terkecil hingga terbesar dengan membandingkan nilai tempatnya. Bilangan dengan ratusan yang lebih kecil diletakkan lebih dahulu. Jadi, urutan bilangan dari yang terkecil adalah 54, 62, 76, kemudian 85.',
+            textAlign: TextAlign.center,
+            style: GoogleFonts.fredoka(
+              fontSize: 15,
+              fontWeight: FontWeight.w400,
+              color: AppPalette.textDark,
+              height: 1.45,
+            ),
+          ),
+        ),
+        const SizedBox(height: 28),
+
+        // Bottom Buttons: Sebelumnya & Mulai Quiz
+        SizedBox(
+          width: 190,
+          height: 48,
+          child: OutlinedButton(
+            style: OutlinedButton.styleFrom(
+              side: const BorderSide(color: Color(0xFFD3C5F8), width: 1.8),
+              backgroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+            ),
+            onPressed: () {
+              setState(() => _currentPage = 1);
+            },
+            child: Text(
+              'Sebelumnya',
+              style: GoogleFonts.fredoka(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: const Color(0xFF8A6FE8),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          width: 190,
+          height: 50,
+          child: ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF3E9BE5), // Blue button as shown in Gambar 3
+              foregroundColor: Colors.white,
+              elevation: 2,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(25),
+              ),
+            ),
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => SpinGameScreen(userName: widget.userName),
+                ),
+              );
+            },
+            child: Text(
+              'Mulai Quiz',
+              style: GoogleFonts.fredoka(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildDecompositionBox({
+    required Color bgColor,
+    required String numberText,
+    required Color numberColor,
+    required String labelText,
+  }) {
+    return Container(
+      width: 68,
+      height: 68,
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            numberText,
+            style: GoogleFonts.fredoka(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: numberColor,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            labelText,
+            style: GoogleFonts.fredoka(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: AppPalette.textDark,
             ),
           ),
         ],
       ),
     );
   }
+
+  Widget _buildCircleNumber({
+    required String numberText,
+    required Color bgColor,
+    required Color textColor,
+  }) {
+    return Container(
+      width: 52,
+      height: 52,
+      decoration: BoxDecoration(
+        color: bgColor,
+        shape: BoxShape.circle,
+      ),
+      child: Center(
+        child: Text(
+          numberText,
+          style: GoogleFonts.fredoka(
+            fontSize: 22,
+            fontWeight: FontWeight.w700,
+            color: textColor,
+          ),
+        ),
+      ),
+    );
+  }
 }
+
 
 // ==========================================
 // 4. QUIZ GAME MENU SCREEN (Gambar 1 dari upload baru)

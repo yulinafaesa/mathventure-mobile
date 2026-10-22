@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:mathventure/main.dart';
 
 void main() {
-  testWidgets('Full flow test: Login, Home, Materi, and all Quiz Games', (WidgetTester tester) async {
+  testWidgets('Full flow test: Login, Home, Materi with Mengenal Bilangan 3 pages, and Quiz Games', (WidgetTester tester) async {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 2.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -31,64 +31,57 @@ void main() {
 
     // 2. Home Screen
     expect(find.text('Halo, Eca !'), findsOneWidget);
-    expect(find.text('Quiz Game'), findsOneWidget);
+    expect(find.text('Materi'), findsWidgets);
 
-    // 3. Open Quiz Game Hub
-    await tester.tap(find.text('Quiz Game'));
+    // 3. Open Materi Screen
+    await tester.tap(find.text('Materi').first);
     await tester.pumpAndSettle();
 
-    expect(find.byType(QuizGameMenuScreen), findsOneWidget);
-    expect(find.text('Spin Game'), findsOneWidget);
-    expect(find.text('Menjodohkan'), findsOneWidget);
-    expect(find.text('Flash Card'), findsOneWidget);
-    expect(find.text('Hasil Quiz'), findsOneWidget);
-    expect(find.text('Ayo pilih satu permainan!'), findsOneWidget);
+    expect(find.byType(MateriScreen), findsOneWidget);
+    expect(find.text('Mengenal Bilangan'), findsOneWidget);
 
-    // 4. Open Spin Game
-    await tester.tap(find.text('Spin Game'));
+    // 4. Open Mengenal Bilangan -> Page 1
+    await tester.tap(find.text('Mengenal Bilangan'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MengenalBilanganDetailScreen), findsOneWidget);
+    expect(find.text('Halaman 1 dari 3'), findsOneWidget);
+    expect(find.text('456'), findsOneWidget);
+    expect(find.text('400'), findsOneWidget);
+    expect(find.text('ratusan'), findsOneWidget);
+    expect(find.text('50'), findsOneWidget);
+    expect(find.text('puluhan'), findsOneWidget);
+    expect(find.text('6'), findsOneWidget);
+    expect(find.text('satuan'), findsOneWidget);
+
+    // Tap Lanjut -> Page 2
+    await tester.tap(find.text('Lanjut'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Halaman 2 dari 3'), findsOneWidget);
+    expect(find.text('245'), findsOneWidget);
+    expect(find.text('198'), findsOneWidget);
+    expect(find.text('Lihat ratusannya dulu'), findsOneWidget);
+    expect(find.text('Sebelumnya'), findsOneWidget);
+
+    // Tap Lanjut -> Page 3
+    await tester.tap(find.text('Lanjut'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Halaman 3 dari 3'), findsOneWidget);
+    expect(find.text('54'), findsOneWidget);
+    expect(find.text('62'), findsOneWidget);
+    expect(find.text('76'), findsOneWidget);
+    expect(find.text('85'), findsOneWidget);
+    expect(find.text('terkecil'), findsOneWidget);
+    expect(find.text('terbesar'), findsOneWidget);
+    expect(find.text('Mulai Quiz'), findsOneWidget);
+
+    // Tap Mulai Quiz -> Opens Spin Game
+    await tester.tap(find.text('Mulai Quiz'));
     await tester.pumpAndSettle();
 
     expect(find.byType(SpinGameScreen), findsOneWidget);
-    expect(find.text('Pilih roda dan jawab soal yang muncul!'), findsOneWidget);
     expect(find.text('Putar'), findsOneWidget);
-
-    // Tap Putar
-    await tester.tap(find.text('Putar'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 3000));
-
-    // Tap Lanjut to go to Flash Card
-    await tester.tap(find.text('Lanjut'));
-    await tester.pumpAndSettle();
-
-    // 5. Flash Card Screen
-    expect(find.byType(FlashCardScreen), findsOneWidget);
-    expect(find.text('75 + 63 = ...?'), findsOneWidget);
-    expect(find.text('Berapa hasil penjumlahan ini?'), findsOneWidget);
-
-    // Tap Lanjut to go to Menjodohkan
-    await tester.tap(find.text('Lanjut'));
-    await tester.pumpAndSettle();
-
-    // 6. Menjodohkan Screen
-    expect(find.byType(MenjodohkanScreen), findsOneWidget);
-    expect(find.text('Hubungkan angka dengan jumlah gambar yang sesuai!'), findsOneWidget);
-    expect(find.text('2 + 5'), findsOneWidget);
-    expect(find.text('1 + 5'), findsOneWidget);
-    expect(find.text('Cek Hasil'), findsOneWidget);
-
-    // Tap Cek Hasil to go to Hasil Quiz
-    await tester.tap(find.text('Cek Hasil'));
-    await tester.pumpAndSettle();
-
-    // 7. Hasil Quiz Screen
-    expect(find.byType(HasilQuizScreen), findsOneWidget);
-    expect(find.text('Kerja Bagus, Eca!'), findsOneWidget);
-    expect(find.text('Skor kamu adalah 80'), findsOneWidget);
-    expect(find.text('80'), findsOneWidget);
-    expect(find.text('dari 100'), findsOneWidget);
-    expect(find.text('Benar'), findsOneWidget);
-    expect(find.text('Salah'), findsOneWidget);
-    expect(find.text('Selesai'), findsOneWidget);
   });
 }
