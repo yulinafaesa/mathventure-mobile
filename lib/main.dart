@@ -1,8 +1,30 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 void main() {
   runApp(const MathVentureApp());
+}
+
+/// Pastel Palette matching the official MathVenture design guide:
+/// - Cream (#FEFBF3): Background
+/// - Yellow (#FEF4CD): Materi
+/// - Lavender (#E4D9FA): Quiz Game
+/// - Blue (#DBF2FC): Tanya AI
+/// - Pink (#FCDBE6): Petunjuk
+/// - Typography: Fredoka / Fredoka One (#372820)
+class AppPalette {
+  static const Color cream = Color(0xFFFEFBF3); // Background
+  static const Color yellow = Color(0xFFFEF4CD); // Materi
+  static const Color lavender = Color(0xFFE4D9FA); // Quiz Game
+  static const Color blue = Color(0xFFDBF2FC); // Tanya AI
+  static const Color pink = Color(0xFFFCDBE6); // Petunjuk
+
+  static const Color textDark = Color(0xFF372820); // Dark heading & body
+  static const Color textHint = Color(0xFFA0A0A0); // Input placeholder
+  static const Color border = Color(0xFFB0B0B0); // Input outline border
+  static const Color buttonActive = Color(0xFFF5A623); // Button active
+  static const Color buttonInactive = Color(0xFFB0B0B0); // Button inactive
 }
 
 class MathVentureApp extends StatelessWidget {
@@ -14,8 +36,8 @@ class MathVentureApp extends StatelessWidget {
       title: 'Math Venture',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
-        fontFamily: 'sans-serif',
-        scaffoldBackgroundColor: const Color(0xFFFAF7EE),
+        scaffoldBackgroundColor: AppPalette.cream,
+        fontFamily: GoogleFonts.fredoka().fontFamily,
         useMaterial3: true,
       ),
       home: const SplashLoginScreen(),
@@ -44,6 +66,7 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
   late Animation<Offset> _formSlide;
 
   bool _isLoading = true;
+  Timer? _loadingTimer;
 
   // Form controllers pre-filled with Eca, Kelas 3, SD Brawijaya
   late final TextEditingController _namaController;
@@ -123,8 +146,6 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
     });
   }
 
-  Timer? _loadingTimer;
-
   @override
   void dispose() {
     _loadingTimer?.cancel();
@@ -144,12 +165,8 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
 
   @override
   Widget build(BuildContext context) {
-    const bgColor = Color(0xFFFAF7EE);
-    const darkColor = Color(0xFF332219);
-    const outlineBorderColor = Color(0xFFB0B0B0);
-
     return Scaffold(
-      backgroundColor: bgColor,
+      backgroundColor: AppPalette.cream,
       body: SafeArea(
         child: AnimatedBuilder(
           animation: Listenable.merge([_pulseController, _transitionController]),
@@ -195,13 +212,13 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
                                     const SizedBox(height: 220), // Clearance for logo at top
 
                                     // Title: Isi Data Diri
-                                    const Center(
+                                    Center(
                                       child: Text(
                                         'Isi Data Diri',
-                                        style: TextStyle(
+                                        style: GoogleFonts.fredoka(
                                           fontSize: 24,
-                                          fontWeight: FontWeight.w900,
-                                          color: darkColor,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppPalette.textDark,
                                           letterSpacing: 0.2,
                                         ),
                                       ),
@@ -209,56 +226,50 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
                                     const SizedBox(height: 28),
 
                                     // Field: Nama
-                                    const Text(
+                                    Text(
                                       'Nama',
-                                      style: TextStyle(
+                                      style: GoogleFonts.fredoka(
                                         fontSize: 15,
-                                        fontWeight: FontWeight.w800,
-                                        color: darkColor,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppPalette.textDark,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
                                     _buildInputField(
                                       controller: _namaController,
                                       hintText: 'Masukkan nama',
-                                      borderColor: outlineBorderColor,
-                                      textColor: darkColor,
                                     ),
                                     const SizedBox(height: 18),
 
                                     // Field: Kelas
-                                    const Text(
+                                    Text(
                                       'Kelas',
-                                      style: TextStyle(
+                                      style: GoogleFonts.fredoka(
                                         fontSize: 15,
-                                        fontWeight: FontWeight.w800,
-                                        color: darkColor,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppPalette.textDark,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
                                     _buildInputField(
                                       controller: _kelasController,
                                       hintText: 'Masukkan kelas',
-                                      borderColor: outlineBorderColor,
-                                      textColor: darkColor,
                                     ),
                                     const SizedBox(height: 18),
 
                                     // Field: Asal Sekolah
-                                    const Text(
+                                    Text(
                                       'Asal Sekolah',
-                                      style: TextStyle(
+                                      style: GoogleFonts.fredoka(
                                         fontSize: 15,
-                                        fontWeight: FontWeight.w800,
-                                        color: darkColor,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppPalette.textDark,
                                       ),
                                     ),
                                     const SizedBox(height: 8),
                                     _buildInputField(
                                       controller: _sekolahController,
                                       hintText: 'Masukkan asal sekolah',
-                                      borderColor: outlineBorderColor,
-                                      textColor: darkColor,
                                     ),
                                     const SizedBox(height: 52),
 
@@ -270,8 +281,8 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
                                         child: ElevatedButton(
                                           style: ElevatedButton.styleFrom(
                                             backgroundColor: _isFormFilled
-                                                ? const Color(0xFFF5A623) // Yellow-orange active
-                                                : const Color(0xFFB0B0B0), // Grey inactive
+                                                ? AppPalette.buttonActive
+                                                : AppPalette.buttonInactive,
                                             elevation: _isFormFilled ? 2 : 0,
                                             shape: RoundedRectangleBorder(
                                               borderRadius: BorderRadius.circular(25),
@@ -284,17 +295,18 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
                                                     SnackBar(
                                                       content: Text(
                                                         'Halo ${_namaController.text} (Kelas ${_kelasController.text}, ${_sekolahController.text})! Siap belajar! ✨',
+                                                        style: GoogleFonts.fredoka(),
                                                       ),
-                                                      backgroundColor: const Color(0xFFF5A623),
+                                                      backgroundColor: AppPalette.buttonActive,
                                                     ),
                                                   );
                                                 }
                                               : null,
-                                          child: const Text(
+                                          child: Text(
                                             'Mulai Belajar',
-                                            style: TextStyle(
+                                            style: GoogleFonts.fredoka(
                                               fontSize: 16,
-                                              fontWeight: FontWeight.w800,
+                                              fontWeight: FontWeight.w600,
                                               color: Colors.white,
                                             ),
                                           ),
@@ -322,31 +334,29 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
   Widget _buildInputField({
     required TextEditingController controller,
     required String hintText,
-    required Color borderColor,
-    required Color textColor,
   }) {
     return TextFormField(
       controller: controller,
-      style: TextStyle(
+      style: GoogleFonts.fredoka(
         fontSize: 15,
-        fontWeight: FontWeight.w600,
-        color: textColor,
+        fontWeight: FontWeight.w500,
+        color: AppPalette.textDark,
       ),
       decoration: InputDecoration(
         hintText: hintText,
-        hintStyle: const TextStyle(
-          color: Color(0xFFA0A0A0),
+        hintStyle: GoogleFonts.fredoka(
+          color: AppPalette.textHint,
           fontSize: 14,
         ),
         filled: false,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: BorderSide(color: borderColor, width: 1.2),
+          borderSide: const BorderSide(color: AppPalette.border, width: 1.2),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: Color(0xFFF5A623), width: 1.8),
+          borderSide: const BorderSide(color: AppPalette.buttonActive, width: 1.8),
         ),
       ),
     );
