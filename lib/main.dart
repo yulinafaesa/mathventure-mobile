@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'api_service.dart';
 
 void main() {
   runApp(const MathVentureApp());
@@ -69,6 +70,7 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
   late Animation<Offset> _formSlide;
 
   bool _isLoading = true;
+  bool _isSubmitting = false;
   Timer? _loadingTimer;
 
   late final TextEditingController _namaController;
@@ -158,50 +160,158 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
         _sekolahController.text.trim().isNotEmpty;
   }
 
-  void _onLoginPressed() {
+  Future<void> _onLoginPressed() async {
+    if (_isSubmitting) return;
     final enteredName = _namaController.text.trim();
+    final enteredKelas = _kelasController.text.trim();
+    final enteredSekolah = _sekolahController.text.trim();
 
-    if (enteredName.toLowerCase() != 'eca') {
-      showDialog(
-        context: context,
-        builder: (context) => AlertDialog(
+    setState(() => _isSubmitting = true);
+    try {
+      final user = await ApiService.loginStudent(
+        nama: enteredName,
+        kelas: enteredKelas,
+        sekolah: enteredSekolah,
+      );
+      if (!mounted) return;
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (context) => HomeScreen(
+            userName: user.nama,
+            userKelas: user.kelas,
+            userSekolah: user.sekolah,
+          ),
+        ),
+      );
+    } on ApiAuthException catch (authErr) {
+      if (!mounted) return;
+      _showAlertDialog(authErr.message);
+    } catch (err) {
+      if (!mounted) return;
+      // Fallback offline khusus user demo 'eca' bila server belum dinyalakan
+      if (enteredName.toLowerCase() == 'eca') {
+        Navigator.of(context).pushReplacement(
+          MaterialPageRoute(
+            builder: (context) => HomeScreen(
+              userName: enteredName,
+              userKelas: enteredKelas,
+              userSekolah: enteredSekolah,
+            ),
+          ),
+        );
+        return;
+      }
+      _showAlertDialog(
+        'Gagal terhubung ke server backend (${ApiService.baseUrl}). Pastikan server Node.js & MySQL sudah berjalan, atau atur IP server di pojok kanan atas.',
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
+  }
+
+  void _showAlertDialog(String message) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppPalette.cream,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          'Perhatian',
+          style: GoogleFonts.fredoka(
+            fontWeight: FontWeight.w700,
+            color: AppPalette.textDark,
+          ),
+        ),
+        content: Text(
+          message,
+          style: GoogleFonts.fredoka(
+            fontSize: 15,
+            color: AppPalette.textDark,
+            height: 1.4,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(
+              'Tutup',
+              style: GoogleFonts.fredoka(
+                fontWeight: FontWeight.w700,
+                color: AppPalette.buttonActive,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showServerSettingsDialog() {
+    final urlCtrl = TextEditingController(text: ApiService.baseUrl);
+    String testStatus = '';
+    showDialog(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setModalState) => AlertDialog(
           backgroundColor: AppPalette.cream,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
           title: Text(
-            'Perhatian',
+            'Pengaturan Server Backend',
             style: GoogleFonts.fredoka(
               fontWeight: FontWeight.w700,
               color: AppPalette.textDark,
             ),
           ),
-          content: Text(
-            'Mohon maaf nama tidak terdaftar segera hubungi admin',
-            style: GoogleFonts.fredoka(
-              fontSize: 15,
-              color: AppPalette.textDark,
-              height: 1.4,
-            ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Emulator: http://10.0.2.2:4000\nKomputer/Web: http://localhost:4000\nHP Fisik: http://IP-KOMPUTER:4000',
+                style: GoogleFonts.fredoka(fontSize: 12.5, color: AppPalette.textMuted, height: 1.35),
+              ),
+              const SizedBox(height: 12),
+              _buildInputField(controller: urlCtrl, hintText: 'http://10.0.2.2:4000'),
+              if (testStatus.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  testStatus,
+                  style: GoogleFonts.fredoka(fontSize: 13, color: AppPalette.textDark),
+                ),
+              ],
+            ],
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(context),
+              onPressed: () async {
+                ApiService.setCustomBaseUrl(urlCtrl.text.trim());
+                setModalState(() => testStatus = 'Mengecek koneksi...');
+                try {
+                  final res = await ApiService.checkServer();
+                  setModalState(() => testStatus = 'Terhubung: ${res['message'] ?? 'OK'}');
+                } catch (e) {
+                  setModalState(() => testStatus = 'Koneksi gagal: $e');
+                }
+              },
               child: Text(
-                'Tutup',
-                style: GoogleFonts.fredoka(
-                  fontWeight: FontWeight.w700,
-                  color: AppPalette.buttonActive,
-                ),
+                'Tes Koneksi',
+                style: GoogleFonts.fredoka(fontWeight: FontWeight.w600, color: AppPalette.accentBlue),
+              ),
+            ),
+            TextButton(
+              onPressed: () {
+                ApiService.setCustomBaseUrl(urlCtrl.text.trim());
+                Navigator.pop(context);
+              },
+              child: Text(
+                'Simpan',
+                style: GoogleFonts.fredoka(fontWeight: FontWeight.w700, color: AppPalette.buttonActive),
               ),
             ),
           ],
         ),
-      );
-      return;
-    }
-
-    Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
-        builder: (context) => HomeScreen(userName: enteredName),
       ),
     );
   }
@@ -319,9 +429,9 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
                                             ),
                                             padding: EdgeInsets.zero,
                                           ),
-                                          onPressed: _isFormFilled ? _onLoginPressed : null,
+                                          onPressed: (_isFormFilled && !_isSubmitting) ? _onLoginPressed : null,
                                           child: Text(
-                                            'Mulai Belajar',
+                                            _isSubmitting ? 'Memuat...' : 'Mulai Belajar',
                                             style: GoogleFonts.fredoka(
                                               fontSize: 16,
                                               fontWeight: FontWeight.w600,
@@ -339,6 +449,16 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
                           },
                         ),
                       ),
+                    ),
+                  ),
+                if (!_isLoading)
+                  Positioned(
+                    top: 8,
+                    right: 12,
+                    child: IconButton(
+                      tooltip: 'Pengaturan Server Backend',
+                      icon: const Icon(Icons.settings_ethernet_rounded, color: AppPalette.textMuted, size: 22),
+                      onPressed: _showServerSettingsDialog,
                     ),
                   ),
               ],
@@ -386,7 +506,14 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
 // ==========================================
 class HomeScreen extends StatefulWidget {
   final String userName;
-  const HomeScreen({super.key, required this.userName});
+  final String userKelas;
+  final String userSekolah;
+  const HomeScreen({
+    super.key,
+    required this.userName,
+    this.userKelas = '3 SD',
+    this.userSekolah = 'SD Brawijaya',
+  });
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -407,6 +534,43 @@ class _HomeScreenState extends State<HomeScreen> {
     Navigator.of(context).push(
       MaterialPageRoute(
         builder: (context) => QuizGameMenuScreen(userName: widget.userName),
+      ),
+    );
+  }
+
+  void _showInfoSheet({required String title, required String message}) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppPalette.cream,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: Text(
+          title,
+          style: GoogleFonts.fredoka(
+            fontWeight: FontWeight.w700,
+            color: AppPalette.textDark,
+          ),
+        ),
+        content: Text(
+          message,
+          style: GoogleFonts.fredoka(
+            fontSize: 15,
+            color: AppPalette.textDark,
+            height: 1.45,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: Text(
+              'Tutup',
+              style: GoogleFonts.fredoka(
+                fontWeight: FontWeight.w700,
+                color: AppPalette.buttonActive,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -492,7 +656,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     title: 'Progress',
                     subtitle: 'Pantau perkembangan\nbelajarmu',
                     buttonColor: AppPalette.accentPink,
-                    onTap: () {},
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => HasilQuizScreen(userName: widget.userName),
+                      ),
+                    ),
                   ),
                   const SizedBox(height: 16),
 
@@ -503,7 +671,11 @@ class _HomeScreenState extends State<HomeScreen> {
                     title: 'Tanya AI',
                     subtitle: 'Pantau perkembangan\nbelajarmu',
                     buttonColor: AppPalette.accentBlue,
-                    onTap: () {},
+                    onTap: () => _showInfoSheet(
+                      title: 'Tanya AI MathVenture',
+                      message:
+                          'Halo ${widget.userName}! Tips belajar hari ini:\n• Untuk membandingkan bilangan ratusan, lihat angka ratusannya dulu.\n• Latih terus kemampuanmu di menu Materi dan Quiz Game!',
+                    ),
                   ),
                 ],
               ),
@@ -633,14 +805,28 @@ class _HomeScreenState extends State<HomeScreen> {
             iconAsset: 'images/icons/Petunjuk.png',
             label: 'Petunjuk',
             isSelected: _currentNavIndex == 2,
-            onTap: () => setState(() => _currentNavIndex = 2),
+            onTap: () {
+              setState(() => _currentNavIndex = 2);
+              _showInfoSheet(
+                title: 'Petunjuk Belajar',
+                message:
+                    '1. Buka menu Materi untuk mempelajari konsep matematika terbaru dari guru/admin.\n2. Buka menu Quiz Game (Spin Game, Flash Card, Menjodohkan) untuk menguji pemahamanmu.\n3. Lihat skormu di Hasil Quiz!',
+              );
+            },
           ),
           _buildNavItem(
             index: 3,
             iconAsset: 'images/icons/Profil.png',
             label: 'Profil',
             isSelected: _currentNavIndex == 3,
-            onTap: () => setState(() => _currentNavIndex = 3),
+            onTap: () {
+              setState(() => _currentNavIndex = 3);
+              _showInfoSheet(
+                title: 'Profil Siswa',
+                message:
+                    'Nama: ${widget.userName}\nKelas: ${widget.userKelas}\nSekolah: ${widget.userSekolah}\nServer: ${ApiService.baseUrl}',
+              );
+            },
           ),
         ],
       ),
@@ -690,9 +876,66 @@ class _HomeScreenState extends State<HomeScreen> {
 // ==========================================
 // 3. MATERI SCREEN (Gambar 2)
 // ==========================================
-class MateriScreen extends StatelessWidget {
+class MateriScreen extends StatefulWidget {
   final String userName;
   const MateriScreen({super.key, required this.userName});
+
+  @override
+  State<MateriScreen> createState() => _MateriScreenState();
+}
+
+class _MateriScreenState extends State<MateriScreen> {
+  String get userName => widget.userName;
+  List<MateriModel> _backendMateri = [];
+  bool _loadingMateri = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMateriFromBackend();
+  }
+
+  Future<void> _loadMateriFromBackend() async {
+    try {
+      final list = await ApiService.fetchMateri();
+      if (mounted && list.isNotEmpty) {
+        setState(() {
+          _backendMateri = list;
+          _loadingMateri = false;
+        });
+        return;
+      }
+    } catch (_) {
+      // Gunakan daftar default jika server sedang offline
+    }
+    if (mounted) {
+      setState(() => _loadingMateri = false);
+    }
+  }
+
+  void _openMateriDetail(BuildContext context, MateriModel item) {
+    if (item.judul.toLowerCase().contains('mengenal bilangan')) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => MengenalBilanganDetailScreen(
+            userName: userName,
+            customDescription: item.deskripsi,
+          ),
+        ),
+      );
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => DynamicMateriDetailScreen(
+            userName: userName,
+            materi: item,
+          ),
+        ),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -769,6 +1012,56 @@ class MateriScreen extends StatelessWidget {
                     },
                   ),
                   const SizedBox(height: 14),
+                  if (_loadingMateri)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      child: Center(
+                        child: Text(
+                          'Memuat materi terbaru dari server...',
+                          style: GoogleFonts.fredoka(fontSize: 13, color: AppPalette.textMuted),
+                        ),
+                      ),
+                    ),
+                  ..._backendMateri
+                      .where((m) => !m.judul.toLowerCase().contains('mengenal bilangan'))
+                      .toList()
+                      .asMap()
+                      .entries
+                      .map((entry) {
+                    final idx = entry.key;
+                    final m = entry.value;
+                    final bgColors = [AppPalette.blue, AppPalette.yellow, AppPalette.lavender, AppPalette.pink];
+                    final accentColors = [
+                      AppPalette.accentBlue,
+                      AppPalette.accentYellow,
+                      AppPalette.accentLavender,
+                      AppPalette.accentPink,
+                    ];
+                    final icons = [
+                      'images/icons/PenjumlahanPengurangan.png',
+                      'images/icons/BentukGeometri.png',
+                      'images/icons/MengenalBilangan.png',
+                      'images/icons/Materi.png',
+                    ];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 14),
+                      child: _buildMateriItemCard(
+                        bgColor: bgColors[idx % bgColors.length],
+                        iconWidget: Image.asset(
+                          icons[idx % icons.length],
+                          width: 36,
+                          height: 36,
+                          fit: BoxFit.contain,
+                        ),
+                        title: m.judul,
+                        progressValue: idx == 0 ? 0.40 : 0.0,
+                        progressLabel: idx == 0 ? '40% selesai' : m.deskripsi,
+                        accentColor: accentColors[idx % accentColors.length],
+                        onTap: () => _openMateriDetail(context, m),
+                      ),
+                    );
+                  }),
+                  if (_backendMateri.isEmpty) ...[
                   _buildMateriItemCard(
                     bgColor: AppPalette.blue,
                     iconWidget: Image.asset(
@@ -839,6 +1132,7 @@ class MateriScreen extends StatelessWidget {
                     accentColor: AppPalette.accentLavender,
                     onTap: () {},
                   ),
+                  ],
                   const SizedBox(height: 24),
                   Row(
                     crossAxisAlignment: CrossAxisAlignment.center,
@@ -986,11 +1280,252 @@ class MateriScreen extends StatelessWidget {
 }
 
 // ==========================================
+// 3.0 DETAIL MATERI DINAMIS (DARI DATABASE MYSQL ADMIN)
+// ==========================================
+class DynamicMateriDetailScreen extends StatefulWidget {
+  final String userName;
+  final MateriModel materi;
+
+  const DynamicMateriDetailScreen({
+    super.key,
+    required this.userName,
+    required this.materi,
+  });
+
+  @override
+  State<DynamicMateriDetailScreen> createState() => _DynamicMateriDetailScreenState();
+}
+
+class _DynamicMateriDetailScreenState extends State<DynamicMateriDetailScreen> {
+  List<SoalModel> _relatedSoal = [];
+  bool _loadingSoal = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRelatedSoal();
+  }
+
+  Future<void> _loadRelatedSoal() async {
+    try {
+      final list = await ApiService.fetchSoal(materiId: widget.materi.id);
+      if (mounted) {
+        setState(() {
+          _relatedSoal = list;
+          _loadingSoal = false;
+        });
+        return;
+      }
+    } catch (_) {
+      // Abaikan jika gagal memuat contoh soal
+    }
+    if (mounted) {
+      setState(() => _loadingSoal = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppPalette.cream,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withAlpha(12),
+                            blurRadius: 8,
+                            offset: const Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: IconButton(
+                        icon: const Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: Color(0xFF8A6FE8),
+                          size: 18,
+                        ),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 56.0),
+                    child: Text(
+                      widget.materi.judul,
+                      textAlign: TextAlign.center,
+                      style: GoogleFonts.fredoka(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                        color: AppPalette.textDark,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+                child: Column(
+                  children: [
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 24),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withAlpha(10),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            widget.materi.judul,
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.fredoka(
+                              fontSize: 20,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF7E57C2),
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          Text(
+                            widget.materi.deskripsi,
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.fredoka(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w400,
+                              color: AppPalette.textDark,
+                              height: 1.45,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    if (_loadingSoal)
+                      Text(
+                        'Memuat contoh soal...',
+                        style: GoogleFonts.fredoka(fontSize: 14, color: AppPalette.textMuted),
+                      ),
+                    if (!_loadingSoal && _relatedSoal.isNotEmpty) ...[
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: Text(
+                          'Contoh Soal & Jawaban:',
+                          style: GoogleFonts.fredoka(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w700,
+                            color: AppPalette.textDark,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      ..._relatedSoal.map(
+                        (s) => Container(
+                          width: double.infinity,
+                          margin: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                          decoration: BoxDecoration(
+                            color: AppPalette.yellow,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Soal: ${s.pertanyaan}',
+                                style: GoogleFonts.fredoka(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppPalette.textDark,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                'Jawaban: ${s.jawaban}',
+                                style: GoogleFonts.fredoka(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF7E57C2),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                    const SizedBox(height: 24),
+                    SizedBox(
+                      width: 190,
+                      height: 50,
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF3E9BE5),
+                          foregroundColor: Colors.white,
+                          elevation: 2,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(25),
+                          ),
+                        ),
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => SpinGameScreen(userName: widget.userName),
+                            ),
+                          );
+                        },
+                        child: Text(
+                          'Mulai Quiz',
+                          style: GoogleFonts.fredoka(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ==========================================
 // 3.1 DETAIL MATERI: MENGENAL BILANGAN (3 Halaman Sesuai Gambar 1, 2, 3)
 // ==========================================
 class MengenalBilanganDetailScreen extends StatefulWidget {
   final String userName;
-  const MengenalBilanganDetailScreen({super.key, required this.userName});
+  final String? customDescription;
+  const MengenalBilanganDetailScreen({
+    super.key,
+    required this.userName,
+    this.customDescription,
+  });
 
   @override
   State<MengenalBilanganDetailScreen> createState() => _MengenalBilanganDetailScreenState();
@@ -1567,7 +2102,9 @@ class _MengenalBilanganDetailScreenState extends State<MengenalBilanganDetailScr
             ],
           ),
           child: Text(
-            'Bilangan dapat diurutkan dari yang terkecil hingga terbesar dengan membandingkan nilai tempatnya. Bilangan dengan ratusan yang lebih kecil diletakkan lebih dahulu. Jadi, urutan bilangan dari yang terkecil adalah 54, 62, 76, kemudian 85.',
+            (widget.customDescription != null && widget.customDescription!.trim().isNotEmpty)
+                ? widget.customDescription!
+                : 'Bilangan dapat diurutkan dari yang terkecil hingga terbesar dengan membandingkan nilai tempatnya. Bilangan dengan ratusan yang lebih kecil diletakkan lebih dahulu. Jadi, urutan bilangan dari yang terkecil adalah 54, 62, 76, kemudian 85.',
             textAlign: TextAlign.center,
             style: GoogleFonts.fredoka(
               fontSize: 15,
@@ -2163,12 +2700,12 @@ class _SpinGameScreenState extends State<SpinGameScreen>
   final TextEditingController _answerController = TextEditingController();
 
   final List<Map<String, dynamic>> _wheelQuestions = [
-    {'color': Color(0xFFB8A2F8), 'name': 'Ungu', 'question': '45 + 32 = ...?'},
-    {'color': Color(0xFFFFA3B8), 'name': 'Pink', 'question': '75 + 63 = ...?'},
-    {'color': Color(0xFFFFA962), 'name': 'Oranye', 'question': '84 - 29 = ...?'},
-    {'color': Color(0xFFFFD600), 'name': 'Kuning', 'question': '58 + 36 = ...?'},
-    {'color': Color(0xFF24D3A7), 'name': 'Hijau', 'question': '95 - 48 = ...?'},
-    {'color': Color(0xFF56CCF2), 'name': 'Biru', 'question': '67 - 25 = ...?'},
+    {'color': const Color(0xFFB8A2F8), 'name': 'Ungu', 'question': '45 + 32 = ...?', 'answer': '77'},
+    {'color': const Color(0xFFFFA3B8), 'name': 'Pink', 'question': '75 + 63 = ...?', 'answer': '138'},
+    {'color': const Color(0xFFFFA962), 'name': 'Oranye', 'question': '84 - 29 = ...?', 'answer': '55'},
+    {'color': const Color(0xFFFFD600), 'name': 'Kuning', 'question': '58 + 36 = ...?', 'answer': '94'},
+    {'color': const Color(0xFF24D3A7), 'name': 'Hijau', 'question': '95 - 48 = ...?', 'answer': '47'},
+    {'color': const Color(0xFF56CCF2), 'name': 'Biru', 'question': '67 - 25 = ...?', 'answer': '42'},
   ];
 
   int _selectedColorIndex = 1; // Default to pink: 75 + 63 = ...?
@@ -2180,6 +2717,23 @@ class _SpinGameScreenState extends State<SpinGameScreen>
       vsync: this,
       duration: const Duration(milliseconds: 2500),
     );
+    _loadSoalFromBackend();
+  }
+
+  Future<void> _loadSoalFromBackend() async {
+    try {
+      final list = await ApiService.fetchSoal();
+      if (mounted && list.isNotEmpty) {
+        setState(() {
+          for (int i = 0; i < list.length && i < _wheelQuestions.length; i++) {
+            _wheelQuestions[i]['question'] = list[i].pertanyaan;
+            _wheelQuestions[i]['answer'] = list[i].jawaban;
+          }
+        });
+      }
+    } catch (_) {
+      // Gunakan soal default bila server offline
+    }
   }
 
   @override
@@ -2439,10 +2993,17 @@ class _SpinGameScreenState extends State<SpinGameScreen>
                               padding: const EdgeInsets.symmetric(vertical: 14),
                             ),
                             onPressed: () {
+                              final expected = (currentQ['answer'] ?? '').toString().trim().toLowerCase();
+                              final input = _answerController.text.trim().toLowerCase();
+                              final isCorrect = input.isNotEmpty && input == expected;
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (context) => FlashCardScreen(userName: widget.userName),
+                                  builder: (context) => FlashCardScreen(
+                                    userName: widget.userName,
+                                    initialBenar: isCorrect ? 1 : 0,
+                                    initialSalah: isCorrect ? 0 : 1,
+                                  ),
                                 ),
                               );
                             },
@@ -2524,7 +3085,14 @@ class PointerPainter extends CustomPainter {
 // ==========================================
 class FlashCardScreen extends StatefulWidget {
   final String userName;
-  const FlashCardScreen({super.key, required this.userName});
+  final int initialBenar;
+  final int initialSalah;
+  const FlashCardScreen({
+    super.key,
+    required this.userName,
+    this.initialBenar = 0,
+    this.initialSalah = 0,
+  });
 
   @override
   State<FlashCardScreen> createState() => _FlashCardScreenState();
@@ -2532,6 +3100,29 @@ class FlashCardScreen extends StatefulWidget {
 
 class _FlashCardScreenState extends State<FlashCardScreen> {
   final TextEditingController _answerController = TextEditingController();
+  String _questionText = '75 + 63 = ...?';
+  String _expectedAnswer = '138';
+
+  @override
+  void initState() {
+    super.initState();
+    _loadFlashCardSoal();
+  }
+
+  Future<void> _loadFlashCardSoal() async {
+    try {
+      final list = await ApiService.fetchSoal();
+      if (mounted && list.isNotEmpty) {
+        final item = list.length > 3 ? list[3] : list.first;
+        setState(() {
+          _questionText = item.pertanyaan;
+          _expectedAnswer = item.jawaban;
+        });
+      }
+    } catch (_) {
+      // Gunakan soal default bila server offline
+    }
+  }
 
   @override
   void dispose() {
@@ -2616,12 +3207,16 @@ class _FlashCardScreenState extends State<FlashCardScreen> {
                         ],
                       ),
                       child: Center(
-                        child: Text(
-                          '75 + 63 = ...?',
-                          style: GoogleFonts.fredoka(
-                            fontSize: 34,
-                            fontWeight: FontWeight.w700,
-                            color: AppPalette.textDark,
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                          child: Text(
+                            _questionText,
+                            textAlign: TextAlign.center,
+                            style: GoogleFonts.fredoka(
+                              fontSize: 30,
+                              fontWeight: FontWeight.w700,
+                              color: AppPalette.textDark,
+                            ),
                           ),
                         ),
                       ),
@@ -2708,10 +3303,17 @@ class _FlashCardScreenState extends State<FlashCardScreen> {
                               padding: const EdgeInsets.symmetric(vertical: 14),
                             ),
                             onPressed: () {
+                              final input = _answerController.text.trim().toLowerCase();
+                              final expected = _expectedAnswer.trim().toLowerCase();
+                              final isCorrect = input.isNotEmpty && input == expected;
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (context) => MenjodohkanScreen(userName: widget.userName),
+                                  builder: (context) => MenjodohkanScreen(
+                                    userName: widget.userName,
+                                    initialBenar: widget.initialBenar + (isCorrect ? 1 : 0),
+                                    initialSalah: widget.initialSalah + (isCorrect ? 0 : 1),
+                                  ),
                                 ),
                               );
                             },
@@ -2743,7 +3345,14 @@ class _FlashCardScreenState extends State<FlashCardScreen> {
 // ==========================================
 class MenjodohkanScreen extends StatefulWidget {
   final String userName;
-  const MenjodohkanScreen({super.key, required this.userName});
+  final int initialBenar;
+  final int initialSalah;
+  const MenjodohkanScreen({
+    super.key,
+    required this.userName,
+    this.initialBenar = 0,
+    this.initialSalah = 0,
+  });
 
   @override
   State<MenjodohkanScreen> createState() => _MenjodohkanScreenState();
@@ -2751,9 +3360,36 @@ class MenjodohkanScreen extends StatefulWidget {
 
 class _MenjodohkanScreenState extends State<MenjodohkanScreen> {
   // Left items (soal)
-  final List<String> _soalList = ['2 + 5', '1 + 5', '3 + 2', '6 + 4'];
+  List<String> _soalList = ['2 + 5', '1 + 5', '3 + 2', '6 + 4'];
   // Right items (jawaban)
-  final List<String> _jawabanList = ['6', '5', '7', '10'];
+  List<String> _jawabanList = ['6', '5', '7', '10'];
+  // Kunci pasangan benar: Map<LeftIndex, JawabanString>
+  List<String> _kunciJawabanKiri = ['7', '6', '5', '10'];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMenjodohkanSoal();
+  }
+
+  Future<void> _loadMenjodohkanSoal() async {
+    try {
+      final list = await ApiService.fetchSoal();
+      if (mounted && list.length >= 4) {
+        final picked = list.take(4).toList();
+        final soal = picked.map((s) => s.pertanyaan).toList();
+        final kunci = picked.map((s) => s.jawaban).toList();
+        final kanan = [kunci[1], kunci[2], kunci[0], kunci[3]];
+        setState(() {
+          _soalList = soal;
+          _kunciJawabanKiri = kunci;
+          _jawabanList = kanan;
+        });
+      }
+    } catch (_) {
+      // Gunakan soal default bila server offline
+    }
+  }
 
   // Stored matches: Map<LeftIndex, RightIndex>
   final Map<int, int> _matches = {};
@@ -2993,10 +3629,28 @@ class _MenjodohkanScreenState extends State<MenjodohkanScreen> {
                         padding: const EdgeInsets.symmetric(vertical: 14),
                       ),
                       onPressed: () {
+                        int matchBenar = 0;
+                        for (int i = 0; i < 4; i++) {
+                          final rightIdx = _matches[i];
+                          if (rightIdx != null &&
+                              rightIdx >= 0 &&
+                              rightIdx < _jawabanList.length &&
+                              _jawabanList[rightIdx].trim().toLowerCase() ==
+                                  _kunciJawabanKiri[i].trim().toLowerCase()) {
+                            matchBenar++;
+                          }
+                        }
+                        final matchSalah = 4 - matchBenar;
+                        final totalBenar = widget.initialBenar + matchBenar;
+                        final totalSalah = widget.initialSalah + matchSalah;
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => HasilQuizScreen(userName: widget.userName),
+                            builder: (context) => HasilQuizScreen(
+                              userName: widget.userName,
+                              benarCount: totalBenar,
+                              salahCount: totalSalah,
+                            ),
                           ),
                         );
                       },
@@ -3109,7 +3763,20 @@ class MatchingTaliPainter extends CustomPainter {
 // ==========================================
 class HasilQuizScreen extends StatelessWidget {
   final String userName;
-  const HasilQuizScreen({super.key, required this.userName});
+  final int benarCount;
+  final int salahCount;
+  const HasilQuizScreen({
+    super.key,
+    required this.userName,
+    this.benarCount = 8,
+    this.salahCount = 2,
+  });
+
+  int get _calculatedScore {
+    final total = benarCount + salahCount;
+    if (total <= 0) return 80;
+    return ((benarCount / total) * 100).round();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -3185,7 +3852,7 @@ class HasilQuizScreen extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Skor kamu adalah 80',
+                      'Skor kamu adalah $_calculatedScore',
                       style: GoogleFonts.fredoka(
                         fontSize: 18,
                         fontWeight: FontWeight.w600,
@@ -3223,7 +3890,7 @@ class HasilQuizScreen extends StatelessWidget {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text(
-                              '80',
+                              '$_calculatedScore',
                               style: GoogleFonts.fredoka(
                                 fontSize: 46,
                                 fontWeight: FontWeight.w700,
@@ -3278,7 +3945,7 @@ class HasilQuizScreen extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      '8',
+                                      '$benarCount',
                                       style: GoogleFonts.fredoka(
                                         fontSize: 18,
                                         fontWeight: FontWeight.w700,
@@ -3332,7 +3999,7 @@ class HasilQuizScreen extends StatelessWidget {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
-                                      '2',
+                                      '$salahCount',
                                       style: GoogleFonts.fredoka(
                                         fontSize: 18,
                                         fontWeight: FontWeight.w700,
