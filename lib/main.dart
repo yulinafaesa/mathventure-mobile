@@ -4205,22 +4205,72 @@ class HasilQuizScreen extends StatelessWidget {
 }
 
 // ==========================================
-// 9. TANYA AI SCREEN (SESUAI DESAIN MOCKUP AI TUTOR MATHVENTURE)
+// 9. TANYA AI SCREEN (7 FITUR LENGKAP & RAMAH ANAK KELAS 3 SD)
 // ==========================================
+class _AiHistoryEntry {
+  final String timestamp;
+  final String topicLabel;
+  final String topicKey;
+  final String userQuestion;
+  final String aiSummary;
+  final String visualExample;
+  final List<String> steps;
+
+  const _AiHistoryEntry({
+    required this.timestamp,
+    required this.topicLabel,
+    required this.topicKey,
+    required this.userQuestion,
+    required this.aiSummary,
+    this.visualExample = '',
+    this.steps = const [],
+  });
+}
+
 class _AiChatMessage {
   final bool isUser;
   final String text;
+  final String visualExample;
   final List<String> steps;
+  final String hint;
+  final String topic;
+  final AiPendingQuestion? pendingQuestion;
+  final AiInteractiveQuiz? quiz;
+  final int? selectedQuizOption;
   final String gamePrompt;
   final List<String> recommendedGames;
 
   const _AiChatMessage({
     required this.isUser,
     required this.text,
+    this.visualExample = '',
     this.steps = const [],
+    this.hint = '',
+    this.topic = 'perkalian',
+    this.pendingQuestion,
+    this.quiz,
+    this.selectedQuizOption,
     this.gamePrompt = '',
     this.recommendedGames = const [],
   });
+
+  _AiChatMessage copyWith({
+    int? selectedQuizOption,
+  }) {
+    return _AiChatMessage(
+      isUser: isUser,
+      text: text,
+      visualExample: visualExample,
+      steps: steps,
+      hint: hint,
+      topic: topic,
+      pendingQuestion: pendingQuestion,
+      quiz: quiz,
+      selectedQuizOption: selectedQuizOption ?? this.selectedQuizOption,
+      gamePrompt: gamePrompt,
+      recommendedGames: recommendedGames,
+    );
+  }
 }
 
 class TanyaAIScreen extends StatefulWidget {
@@ -4232,19 +4282,51 @@ class TanyaAIScreen extends StatefulWidget {
 }
 
 class _TanyaAIScreenState extends State<TanyaAIScreen> {
+  // Riwayat percakapan disimpan secara statis selama aplikasi berjalan agar anak bisa melihat kembali
+  static final List<_AiHistoryEntry> _savedHistory = [];
+
   final TextEditingController _inputController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   final List<_AiChatMessage> _messages = [];
   bool _isTyping = false;
+  String _selectedTopic = 'perkalian';
+  AiPendingQuestion? _activePendingQuestion;
+
+  static const List<Map<String, String>> _topics = [
+    {'key': 'perkalian', 'label': 'Perkalian', 'emoji': '✖️'},
+    {'key': 'pembagian', 'label': 'Pembagian', 'emoji': '➗'},
+    {'key': 'pecahan', 'label': 'Pecahan', 'emoji': '🍕'},
+    {'key': 'pengukuran', 'label': 'Pengukuran', 'emoji': '📏'},
+    {'key': 'penjumlahan', 'label': 'Penjumlahan', 'emoji': '➕'},
+    {'key': 'pengurangan', 'label': 'Pengurangan', 'emoji': '➖'},
+    {'key': 'nilai_tempat', 'label': 'Nilai Tempat', 'emoji': '🔢'},
+  ];
+
+  String _topicLabelFor(String key) {
+    for (final t in _topics) {
+      if (t['key'] == key) return '${t['emoji']} ${t['label']}';
+    }
+    return '✖️ Perkalian';
+  }
 
   @override
   void initState() {
     super.initState();
+    _addWelcomeMessage();
+  }
+
+  void _addWelcomeMessage() {
     _messages.add(
       _AiChatMessage(
         isUser: false,
         text:
-            'Halo ${widget.userName}! Aku AI Tutor kamu. Mau tanya apa soal matematika hari ini?',
+            'Halo ${widget.userName}! 👋 Aku Kak Bintang, AI Tutor Matematikamu di MathVenture!\n\nYuk pilih materi belajar di atas (Perkalian, Pembagian, Pecahan, atau Pengukuran), ketik soalmu untuk kubimbing langkah demi langkah, atau coba Latihan Soal & Kuis Interaktif!',
+        visualExample:
+            '🍎 Apel untuk Perkalian & Penjumlahan\n🍬 Permen untuk Pembagian\n🍕 Pizza untuk Pecahan\n📏 Penggaris untuk Pengukuran',
+        steps: const [
+          'Kak Bintang tidak langsung membocorkan jawaban akhir supaya kamu makin pintar menemukan jawabannya sendiri!',
+          'Kalau kesulitan menjawab, tekan tombol "💡 Minta Petunjuk (Hint)" kapan saja ya!',
+        ],
       ),
     );
   }
@@ -4256,7 +4338,18 @@ class _TanyaAIScreenState extends State<TanyaAIScreen> {
     super.dispose();
   }
 
-  Future<void> _sendMessage([String? presetText]) async {
+  String _nowTimeLabel() {
+    final now = DateTime.now();
+    final h = now.hour.toString().padLeft(2, '0');
+    final m = now.minute.toString().padLeft(2, '0');
+    return '$h:$m';
+  }
+
+  Future<void> _sendMessage({
+    String? presetText,
+    String mode = '',
+    String? forceTopic,
+  }) async {
     final text = (presetText ?? _inputController.text).trim();
     if (text.isEmpty || _isTyping) return;
 
@@ -4264,8 +4357,18 @@ class _TanyaAIScreenState extends State<TanyaAIScreen> {
       _inputController.clear();
     }
 
+    final topicToUse = forceTopic ?? _selectedTopic;
+
+    final recentHistory = _messages
+        .skip(_messages.length > 6 ? _messages.length - 6 : 0)
+        .map((m) => {'role': m.isUser ? 'user' : 'ai', 'text': m.text})
+        .toList();
+
     setState(() {
-      _messages.add(_AiChatMessage(isUser: true, text: text));
+      if (forceTopic != null) {
+        _selectedTopic = forceTopic;
+      }
+      _messages.add(_AiChatMessage(isUser: true, text: text, topic: topicToUse));
       _isTyping = true;
     });
     _scrollToBottom();
@@ -4273,29 +4376,282 @@ class _TanyaAIScreenState extends State<TanyaAIScreen> {
     final aiReply = await ApiService.askAi(
       message: text,
       userName: widget.userName,
+      topic: topicToUse,
+      mode: mode,
+      pendingQuestion: _activePendingQuestion,
+      history: recentHistory,
     );
 
     if (!mounted) return;
+    final cleanReply = aiReply.reply.replaceAll('**', '');
+
     setState(() {
       _isTyping = false;
+      if (aiReply.topic.isNotEmpty) {
+        _selectedTopic = aiReply.topic;
+      }
+      _activePendingQuestion = aiReply.pendingQuestion;
+
       _messages.add(
         _AiChatMessage(
           isUser: false,
-          text: aiReply.reply.replaceAll('**', '').replaceAll('*', ''),
+          text: cleanReply,
+          visualExample: aiReply.visualExample,
           steps: aiReply.steps,
+          hint: aiReply.hint,
+          topic: aiReply.topic,
+          pendingQuestion: aiReply.pendingQuestion,
+          quiz: aiReply.quiz,
           gamePrompt: aiReply.gamePrompt,
           recommendedGames: aiReply.recommendedGames,
+        ),
+      );
+
+      // Simpan ke Riwayat Percakapan (Fitur 7)
+      _savedHistory.insert(
+        0,
+        _AiHistoryEntry(
+          timestamp: _nowTimeLabel(),
+          topicLabel: _topicLabelFor(_selectedTopic),
+          topicKey: _selectedTopic,
+          userQuestion: text,
+          aiSummary: cleanReply,
+          visualExample: aiReply.visualExample,
+          steps: aiReply.steps,
         ),
       );
     });
     _scrollToBottom();
   }
 
+  void _onSelectTopic(String topicKey, String topicLabel) {
+    setState(() {
+      _selectedTopic = topicKey;
+    });
+    _sendMessage(
+      presetText: 'Pilih materi $topicLabel dan jelaskan dengan contoh visual benda sehari-hari!',
+      mode: 'topic',
+      forceTopic: topicKey,
+    );
+  }
+
+  void _onSelectQuizOption(int messageIndex, int optionIndex) {
+    final msg = _messages[messageIndex];
+    if (msg.quiz == null) return;
+    setState(() {
+      _messages[messageIndex] = msg.copyWith(selectedQuizOption: optionIndex);
+    });
+  }
+
+  void _showHistorySheet() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFFFDF8F4),
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (ctx) {
+        return DraggableScrollableSheet(
+          expand: false,
+          initialChildSize: 0.68,
+          minChildSize: 0.45,
+          maxChildSize: 0.9,
+          builder: (_, scrollCtrl) {
+            return Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 44,
+                      height: 5,
+                      decoration: BoxDecoration(
+                        color: Colors.black26,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.history_rounded, color: Color(0xFF8364E8), size: 26),
+                          const SizedBox(width: 8),
+                          Text(
+                            'Riwayat Percakapan',
+                            style: GoogleFonts.fredoka(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w700,
+                              color: AppPalette.textDark,
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (_savedHistory.isNotEmpty)
+                        TextButton.icon(
+                          onPressed: () {
+                            setState(() {
+                              _savedHistory.clear();
+                            });
+                            Navigator.pop(ctx);
+                          },
+                          icon: const Icon(Icons.delete_outline_rounded, size: 18, color: Colors.redAccent),
+                          label: Text(
+                            'Hapus',
+                            style: GoogleFonts.fredoka(color: Colors.redAccent, fontWeight: FontWeight.w600),
+                          ),
+                        ),
+                    ],
+                  ),
+                  Text(
+                    'Lihat kembali pertanyaan dan materi yang pernah kamu pelajari bersama Kak Bintang:',
+                    style: GoogleFonts.fredoka(
+                      fontSize: 13.5,
+                      color: AppPalette.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Expanded(
+                    child: _savedHistory.isEmpty
+                        ? Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(Icons.chat_bubble_outline_rounded,
+                                    size: 48, color: Color(0xFFB9A3F8)),
+                                const SizedBox(height: 10),
+                                Text(
+                                  'Belum ada riwayat percakapan.\nYuk pilih materi atau tanya soal ke Kak Bintang!',
+                                  textAlign: TextAlign.center,
+                                  style: GoogleFonts.fredoka(
+                                    fontSize: 15,
+                                    color: AppPalette.textMuted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        : ListView.builder(
+                            controller: scrollCtrl,
+                            itemCount: _savedHistory.length,
+                            itemBuilder: (_, i) {
+                              final item = _savedHistory[i];
+                              return Container(
+                                margin: const EdgeInsets.only(bottom: 12),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(color: const Color(0xFFE4D9FA), width: 1.4),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withAlpha(12),
+                                      blurRadius: 6,
+                                      offset: const Offset(0, 3),
+                                    ),
+                                  ],
+                                ),
+                                child: ListTile(
+                                  contentPadding:
+                                      const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                                  title: Row(
+                                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      Container(
+                                        padding:
+                                            const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                                        decoration: BoxDecoration(
+                                          color: const Color(0xFFEDE4FF),
+                                          borderRadius: BorderRadius.circular(12),
+                                        ),
+                                        child: Text(
+                                          item.topicLabel,
+                                          style: GoogleFonts.fredoka(
+                                            fontSize: 12,
+                                            fontWeight: FontWeight.w700,
+                                            color: const Color(0xFF6B46C1),
+                                          ),
+                                        ),
+                                      ),
+                                      Text(
+                                        item.timestamp,
+                                        style: GoogleFonts.fredoka(
+                                          fontSize: 12,
+                                          color: AppPalette.textMuted,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  subtitle: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      const SizedBox(height: 6),
+                                      Text(
+                                        'Pertanyaan: "${item.userQuestion}"',
+                                        style: GoogleFonts.fredoka(
+                                          fontSize: 14.5,
+                                          fontWeight: FontWeight.w700,
+                                          color: AppPalette.textDark,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        item.aiSummary,
+                                        maxLines: 3,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: GoogleFonts.fredoka(
+                                          fontSize: 13.5,
+                                          color: AppPalette.textMuted,
+                                          height: 1.3,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  onTap: () {
+                                    Navigator.pop(ctx);
+                                    setState(() {
+                                      _selectedTopic = item.topicKey;
+                                      _messages.add(
+                                        _AiChatMessage(
+                                          isUser: true,
+                                          text: item.userQuestion,
+                                          topic: item.topicKey,
+                                        ),
+                                      );
+                                      _messages.add(
+                                        _AiChatMessage(
+                                          isUser: false,
+                                          text: item.aiSummary,
+                                          visualExample: item.visualExample,
+                                          steps: item.steps,
+                                          topic: item.topicKey,
+                                        ),
+                                      );
+                                    });
+                                    _scrollToBottom();
+                                  },
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
-          _scrollController.position.maxScrollExtent + 180,
+          _scrollController.position.maxScrollExtent + 240,
           duration: const Duration(milliseconds: 350),
           curve: Curves.easeOut,
         );
@@ -4346,7 +4702,7 @@ class _TanyaAIScreenState extends State<TanyaAIScreen> {
           // Top Purple-Pink Gradient Header
           Container(
             width: double.infinity,
-            padding: EdgeInsets.fromLTRB(16, topPadding + 18, 16, 22),
+            padding: EdgeInsets.fromLTRB(16, topPadding + 14, 16, 16),
             decoration: const BoxDecoration(
               gradient: LinearGradient(
                 colors: [Color(0xFF8C72F2), Color(0xFFD799D7)],
@@ -4359,10 +4715,9 @@ class _TanyaAIScreenState extends State<TanyaAIScreen> {
                 constraints: const BoxConstraints(maxWidth: 760),
                 child: Row(
                   children: [
-                    // Translucent lavender circle back button
                     Container(
-                      width: 44,
-                      height: 44,
+                      width: 42,
+                      height: 42,
                       decoration: const BoxDecoration(
                         color: Color(0xFFC5B5F9),
                         shape: BoxShape.circle,
@@ -4376,43 +4731,188 @@ class _TanyaAIScreenState extends State<TanyaAIScreen> {
                         onPressed: () => Navigator.pop(context),
                       ),
                     ),
-                    const SizedBox(width: 14),
-                    // White circular Star Avatar
+                    const SizedBox(width: 12),
                     Container(
-                      width: 64,
-                      height: 64,
+                      width: 56,
+                      height: 56,
                       decoration: const BoxDecoration(
                         color: Colors.white,
                         shape: BoxShape.circle,
                       ),
-                      padding: const EdgeInsets.all(9),
+                      padding: const EdgeInsets.all(8),
                       child: Image.asset(
                         'images/icons/Bintang.png',
                         fit: BoxFit.contain,
                       ),
                     ),
-                    const SizedBox(width: 14),
-                    // Title & Subtitle
+                    const SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'AI Tutor\nMathVenture',
+                            'AI Tutor MathVenture',
                             style: GoogleFonts.fredoka(
-                              fontSize: 21,
+                              fontSize: 19,
                               fontWeight: FontWeight.w700,
                               color: Colors.white,
                               height: 1.15,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 2),
                           Text(
-                            'Siap bantu kamu belajar!',
+                            'Bimbingan langkah demi langkah!',
                             style: GoogleFonts.fredoka(
-                              fontSize: 13.5,
+                              fontSize: 12.5,
                               fontWeight: FontWeight.w500,
                               color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    // Tombol Riwayat Percakapan (Fitur 7)
+                    InkWell(
+                      onTap: _showHistorySheet,
+                      borderRadius: BorderRadius.circular(18),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 7),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withAlpha(55),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: Colors.white70, width: 1.2),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.history_rounded, color: Colors.white, size: 17),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Riwayat',
+                              style: GoogleFonts.fredoka(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // Bar 1: Pilih Materi (Fitur 1: Perkalian, Pembagian, Pecahan, Pengukuran, dll.)
+          Container(
+            width: double.infinity,
+            color: const Color(0xFFF6F0FE),
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Row(
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(right: 8),
+                            child: Text(
+                              '📚 Pilih Materi:',
+                              style: GoogleFonts.fredoka(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF5B3FA8),
+                              ),
+                            ),
+                          ),
+                          ..._topics.map((t) {
+                            final key = t['key']!;
+                            final label = t['label']!;
+                            final emoji = t['emoji']!;
+                            final isSelected = _selectedTopic == key;
+                            return Padding(
+                              padding: const EdgeInsets.only(right: 7),
+                              child: InkWell(
+                                onTap: () => _onSelectTopic(key, label),
+                                borderRadius: BorderRadius.circular(18),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                                  decoration: BoxDecoration(
+                                    color: isSelected ? const Color(0xFF8364E8) : Colors.white,
+                                    borderRadius: BorderRadius.circular(18),
+                                    border: Border.all(
+                                      color: isSelected
+                                          ? const Color(0xFF8364E8)
+                                          : const Color(0xFFD6C6F8),
+                                      width: 1.4,
+                                    ),
+                                  ),
+                                  child: Text(
+                                    '$emoji $label',
+                                    style: GoogleFonts.fredoka(
+                                      fontSize: 12.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: isSelected ? Colors.white : AppPalette.textDark,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            );
+                          }),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    // Bar 2: Aksi Pintar (Fitur 3: Hint, Fitur 4: Latihan Soal, Fitur 5: Kuis Interaktif, Fitur 6: Contoh Visual)
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      padding: const EdgeInsets.symmetric(horizontal: 14),
+                      child: Row(
+                        children: [
+                          _buildActionChip(
+                            label: '💡 Minta Petunjuk (Hint)',
+                            bgColor: const Color(0xFFFFF3C4),
+                            textColor: const Color(0xFF8A5A00),
+                            onTap: () => _sendMessage(
+                              presetText: 'Minta petunjuk (hint) dong Kak Bintang!',
+                              mode: 'hint',
+                            ),
+                          ),
+                          _buildActionChip(
+                            label: '📝 Latihan Soal',
+                            bgColor: const Color(0xFFDBF2FC),
+                            textColor: const Color(0xFF0B6288),
+                            onTap: () => _sendMessage(
+                              presetText:
+                                  'Buatkan aku 1 latihan soal ${_topicLabelFor(_selectedTopic)}!',
+                              mode: 'practice',
+                            ),
+                          ),
+                          _buildActionChip(
+                            label: '🎯 Kuis Interaktif',
+                            bgColor: const Color(0xFFFCDBE6),
+                            textColor: const Color(0xFF9C1D4E),
+                            onTap: () => _sendMessage(
+                              presetText:
+                                  'Berikan aku kuis interaktif pilihan ganda ${_topicLabelFor(_selectedTopic)}!',
+                              mode: 'quiz',
+                            ),
+                          ),
+                          _buildActionChip(
+                            label: '🍎 Contoh Visual',
+                            bgColor: const Color(0xFFE2F8E8),
+                            textColor: const Color(0xFF156E34),
+                            onTap: () => _sendMessage(
+                              presetText:
+                                  'Jelaskan ${_topicLabelFor(_selectedTopic)} dengan contoh visual benda sehari-hari!',
+                              mode: 'visual',
                             ),
                           ),
                         ],
@@ -4424,21 +4924,23 @@ class _TanyaAIScreenState extends State<TanyaAIScreen> {
             ),
           ),
 
-          // Chat Messages Area (Responsive for Mobile & Desktop)
+          // Chat Messages Area
           Expanded(
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 760),
                 child: ListView.builder(
                   controller: _scrollController,
-                  padding: const EdgeInsets.fromLTRB(14, 24, 18, 16),
+                  padding: const EdgeInsets.fromLTRB(14, 18, 18, 16),
                   itemCount: _messages.length + (_isTyping ? 1 : 0),
                   itemBuilder: (context, index) {
                     if (index == _messages.length && _isTyping) {
                       return _buildTypingBubble();
                     }
                     final msg = _messages[index];
-                    return msg.isUser ? _buildUserBubble(msg) : _buildAiBubble(msg);
+                    return msg.isUser
+                        ? _buildUserBubble(msg)
+                        : _buildAiBubble(msg, index);
                   },
                 ),
               ),
@@ -4452,7 +4954,7 @@ class _TanyaAIScreenState extends State<TanyaAIScreen> {
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 760),
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 6, 18, 18),
+                  padding: const EdgeInsets.fromLTRB(18, 6, 18, 16),
                   child: Container(
                     height: 54,
                     padding: const EdgeInsets.only(left: 22, right: 8),
@@ -4478,9 +4980,11 @@ class _TanyaAIScreenState extends State<TanyaAIScreen> {
                               color: AppPalette.textDark,
                             ),
                             decoration: InputDecoration(
-                              hintText: 'Tulis pertanyaanmu...',
+                              hintText: _activePendingQuestion != null
+                                  ? 'Ketik jawabanmu di sini atau minta hint...'
+                                  : 'Tulis soal matematika (misal: 6 x 4 atau 1/4 + 2/4)...',
                               hintStyle: GoogleFonts.fredoka(
-                                fontSize: 15,
+                                fontSize: 14,
                                 color: const Color(0xFF9E9E9E),
                               ),
                               border: InputBorder.none,
@@ -4518,12 +5022,42 @@ class _TanyaAIScreenState extends State<TanyaAIScreen> {
     );
   }
 
+  Widget _buildActionChip({
+    required String label,
+    required Color bgColor,
+    required Color textColor,
+    required VoidCallback onTap,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(right: 8),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
+          decoration: BoxDecoration(
+            color: bgColor,
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Text(
+            label,
+            style: GoogleFonts.fredoka(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: textColor,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildUserBubble(_AiChatMessage msg) {
     return Align(
       alignment: Alignment.centerRight,
       child: Container(
         margin: const EdgeInsets.only(bottom: 16, left: 54),
-        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
         decoration: BoxDecoration(
           color: const Color(0xFF8364E8),
           borderRadius: BorderRadius.circular(22),
@@ -4570,7 +5104,7 @@ class _TanyaAIScreenState extends State<TanyaAIScreen> {
               ],
             ),
             child: Text(
-              'AI Tutor sedang mengetik...',
+              'Kak Bintang sedang menyiapkan bimbingan...',
               style: GoogleFonts.fredoka(
                 fontSize: 14.5,
                 fontWeight: FontWeight.w400,
@@ -4606,17 +5140,20 @@ class _TanyaAIScreenState extends State<TanyaAIScreen> {
     );
   }
 
-  Widget _buildAiBubble(_AiChatMessage msg) {
+  Widget _buildAiBubble(_AiChatMessage msg, int messageIndex) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 18, right: 12),
+      padding: const EdgeInsets.only(bottom: 18, right: 8),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _buildSmallStarAvatar(),
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: _buildSmallStarAvatar(),
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(22),
@@ -4640,8 +5177,46 @@ class _TanyaAIScreenState extends State<TanyaAIScreen> {
                       height: 1.42,
                     ),
                   ),
-                  if (msg.steps.isNotEmpty) ...[
+
+                  // FITUR 6: Belajar dengan Contoh Visual (Apel, Permen, Pizza, Penggaris)
+                  if (msg.visualExample.isNotEmpty) ...[
                     const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEAF6FF),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: const Color(0xFFB7E0FA), width: 1.2),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '🍎 Contoh Visual Sehari-hari:',
+                            style: GoogleFonts.fredoka(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: const Color(0xFF0C5D87),
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            msg.visualExample,
+                            style: GoogleFonts.fredoka(
+                              fontSize: 13.5,
+                              color: AppPalette.textDark,
+                              height: 1.38,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+
+                  // FITUR 2: Panduan Langkah demi Langkah (Bimbingan tanpa langsung memberi jawaban)
+                  if (msg.steps.isNotEmpty) ...[
+                    const SizedBox(height: 10),
                     Container(
                       width: double.infinity,
                       padding: const EdgeInsets.all(12),
@@ -4653,7 +5228,7 @@ class _TanyaAIScreenState extends State<TanyaAIScreen> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            'Cara menghitung:',
+                            '🧭 Panduan Langkah demi Langkah:',
                             style: GoogleFonts.fredoka(
                               fontSize: 13.5,
                               fontWeight: FontWeight.w700,
@@ -4663,7 +5238,7 @@ class _TanyaAIScreenState extends State<TanyaAIScreen> {
                           const SizedBox(height: 4),
                           ...msg.steps.map(
                             (step) => Padding(
-                              padding: const EdgeInsets.only(bottom: 3),
+                              padding: const EdgeInsets.only(bottom: 4),
                               child: Text(
                                 '• $step',
                                 style: GoogleFonts.fredoka(
@@ -4678,6 +5253,69 @@ class _TanyaAIScreenState extends State<TanyaAIScreen> {
                       ),
                     ),
                   ],
+
+                  // FITUR 3: Tombol Cepat Minta Petunjuk (Hint) saat ada soal yang sedang dibimbing
+                  if (msg.pendingQuestion != null) ...[
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        InkWell(
+                          onTap: () => _sendMessage(
+                            presetText: 'Minta petunjuk (hint) untuk soal ini dong!',
+                            mode: 'hint',
+                          ),
+                          borderRadius: BorderRadius.circular(14),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFECB3),
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(color: const Color(0xFFFFCA28)),
+                            ),
+                            child: Text(
+                              '💡 Minta Petunjuk (Hint)',
+                              style: GoogleFonts.fredoka(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF7A4F00),
+                              ),
+                            ),
+                          ),
+                        ),
+                        InkWell(
+                          onTap: () => _sendMessage(
+                            presetText: 'Buatkan latihan soal lainnya!',
+                            mode: 'practice',
+                          ),
+                          borderRadius: BorderRadius.circular(14),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFEDE4FF),
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            child: Text(
+                              '🔄 Ganti Soal Lain',
+                              style: GoogleFonts.fredoka(
+                                fontSize: 12.5,
+                                fontWeight: FontWeight.w700,
+                                color: const Color(0xFF6B46C1),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+
+                  // FITUR 5: Kuis Interaktif Pilihan Ganda & Feedback Langsung
+                  if (msg.quiz != null) ...[
+                    const SizedBox(height: 12),
+                    _buildInteractiveQuizCard(msg, messageIndex),
+                  ],
+
                   if (msg.gamePrompt.isNotEmpty && msg.recommendedGames.isNotEmpty) ...[
                     const SizedBox(height: 12),
                     Text(
@@ -4716,6 +5354,168 @@ class _TanyaAIScreenState extends State<TanyaAIScreen> {
               ),
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildInteractiveQuizCard(_AiChatMessage msg, int messageIndex) {
+    final quiz = msg.quiz!;
+    final selectedIdx = msg.selectedQuizOption;
+    final hasAnswered = selectedIdx != null;
+    final isCorrect = hasAnswered && selectedIdx == quiz.correctIndex;
+
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFF6F1FF),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFD2C0FA), width: 1.5),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            '🎯 Pertanyaan Kuis:',
+            style: GoogleFonts.fredoka(
+              fontSize: 13,
+              fontWeight: FontWeight.w700,
+              color: const Color(0xFF6B46C1),
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            quiz.question,
+            style: GoogleFonts.fredoka(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: AppPalette.textDark,
+              height: 1.35,
+            ),
+          ),
+          const SizedBox(height: 10),
+          ...List.generate(quiz.options.length, (optIdx) {
+            final isThisSelected = selectedIdx == optIdx;
+            final isThisCorrect = optIdx == quiz.correctIndex;
+
+            Color bg = Colors.white;
+            Color borderCol = const Color(0xFFD9CBF9);
+            Color textCol = AppPalette.textDark;
+
+            if (hasAnswered) {
+              if (isThisCorrect) {
+                bg = const Color(0xFFDDF7E3);
+                borderCol = const Color(0xFF2EB85C);
+                textCol = const Color(0xFF145C2C);
+              } else if (isThisSelected && !isThisCorrect) {
+                bg = const Color(0xFFFFE5E5);
+                borderCol = const Color(0xFFE55353);
+                textCol = const Color(0xFF8A1C1C);
+              }
+            }
+
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: InkWell(
+                onTap: () => _onSelectQuizOption(messageIndex, optIdx),
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: bg,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: borderCol, width: 1.5),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          quiz.options[optIdx],
+                          style: GoogleFonts.fredoka(
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w600,
+                            color: textCol,
+                          ),
+                        ),
+                      ),
+                      if (hasAnswered && isThisCorrect)
+                        const Icon(Icons.check_circle_rounded, color: Color(0xFF2EB85C), size: 20),
+                      if (hasAnswered && isThisSelected && !isThisCorrect)
+                        const Icon(Icons.cancel_rounded, color: Color(0xFFE55353), size: 20),
+                    ],
+                  ),
+                ),
+              ),
+            );
+          }),
+
+          // Feedback Langsung ketika opsi diklik
+          if (hasAnswered) ...[
+            const SizedBox(height: 6),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: isCorrect ? const Color(0xFFE8FAEC) : const Color(0xFFFFF4E0),
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(
+                  color: isCorrect ? const Color(0xFF4CAF50) : const Color(0xFFFFB300),
+                ),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isCorrect
+                        ? '🎉 Yeay, Jawabanmu BENAR! Hebat sekali, ${widget.userName}!'
+                        : '💡 Belum tepat nih, yuk kita lihat caranya bersama-sama:',
+                    style: GoogleFonts.fredoka(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: isCorrect ? const Color(0xFF1B5E20) : const Color(0xFF8A5100),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    quiz.explanation,
+                    style: GoogleFonts.fredoka(
+                      fontSize: 13.5,
+                      color: AppPalette.textDark,
+                      height: 1.35,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: InkWell(
+                      onTap: () => _sendMessage(
+                        presetText: 'Berikan soal kuis interaktif berikutnya!',
+                        mode: 'quiz',
+                      ),
+                      borderRadius: BorderRadius.circular(12),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF8364E8),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          'Soal Kuis Berikutnya ➡️',
+                          style: GoogleFonts.fredoka(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.white,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ],
       ),
     );
