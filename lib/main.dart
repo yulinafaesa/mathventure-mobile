@@ -3351,6 +3351,12 @@ class _MenjodohkanScreenState extends State<MenjodohkanScreen> {
   // Kunci pasangan benar: Map<LeftIndex, JawabanString>
   List<String> _kunciJawabanKiri = ['7', '6', '5', '10'];
 
+  // Stored matches: Map<LeftIndex, RightIndex>
+  final Map<int, int> _matches = {};
+
+  int? _selectedLeftIndex;
+  int? _selectedRightIndex;
+
   @override
   void initState() {
     super.initState();
@@ -3376,30 +3382,43 @@ class _MenjodohkanScreenState extends State<MenjodohkanScreen> {
     }
   }
 
-  // Stored matches: Map<LeftIndex, RightIndex>
-  final Map<int, int> _matches = {};
-
-  int? _selectedLeftIndex;
-
-  void _onLeftDotTap(int leftIndex) {
+  void _onLeftTap(int leftIndex) {
     setState(() {
-      _selectedLeftIndex = leftIndex;
+      if (_selectedRightIndex != null) {
+        // Pairing directly if right was selected first
+        _matches[leftIndex] = _selectedRightIndex!;
+        _selectedRightIndex = null;
+        _selectedLeftIndex = null;
+      } else if (_selectedLeftIndex == leftIndex) {
+        // Toggle unselect
+        _selectedLeftIndex = null;
+      } else {
+        _selectedLeftIndex = leftIndex;
+      }
     });
   }
 
-  void _onRightDotTap(int rightIndex) {
-    if (_selectedLeftIndex != null) {
-      setState(() {
+  void _onRightTap(int rightIndex) {
+    setState(() {
+      if (_selectedLeftIndex != null) {
+        // Pairing directly if left was selected first
         _matches[_selectedLeftIndex!] = rightIndex;
         _selectedLeftIndex = null;
-      });
-    }
+        _selectedRightIndex = null;
+      } else if (_selectedRightIndex == rightIndex) {
+        // Toggle unselect
+        _selectedRightIndex = null;
+      } else {
+        _selectedRightIndex = rightIndex;
+      }
+    });
   }
 
   void _resetMatches() {
     setState(() {
       _matches.clear();
       _selectedLeftIndex = null;
+      _selectedRightIndex = null;
     });
   }
 
@@ -3475,7 +3494,20 @@ class _MenjodohkanScreenState extends State<MenjodohkanScreen> {
                     padding: const EdgeInsets.symmetric(horizontal: 20),
                     child: LayoutBuilder(
                       builder: (context, constraints) {
-                        final itemHeight = constraints.maxHeight / 4;
+                        final width = constraints.maxWidth;
+                        final height = constraints.maxHeight;
+                        final stepY = height / 4;
+
+                        // Middle gap for cord curvature
+                        final middleGap = (width > 380) ? 80.0 : 64.0;
+                        final colWidth = (width - middleGap) / 2;
+
+                        const dotSize = 22.0;
+                        const dotMargin = 8.0;
+
+                        // Exact centers of the dots in Stack coordinates
+                        final leftDotX = colWidth - (dotSize / 2);
+                        final rightDotX = (width - colWidth) + (dotSize / 2);
 
                         return Stack(
                           children: [
@@ -3485,40 +3517,31 @@ class _MenjodohkanScreenState extends State<MenjodohkanScreen> {
                               children: [
                                 // Left Column (Soal)
                                 SizedBox(
-                                  width: (constraints.maxWidth - 60) / 2,
+                                  width: colWidth,
+                                  height: height,
                                   child: Column(
                                     children: List.generate(4, (index) {
                                       final isSelected = _selectedLeftIndex == index;
+                                      final isMatched = _matches.containsKey(index);
+
                                       return Expanded(
                                         child: Center(
                                           child: GestureDetector(
                                             behavior: HitTestBehavior.opaque,
-                                            onTap: () => _onLeftDotTap(index),
+                                            onTap: () => _onLeftTap(index),
                                             child: Row(
                                               children: [
                                                 Expanded(
-                                                  child: _buildTrainCard(text: _soalList[index]),
-                                                ),
-                                                const SizedBox(width: 8),
-                                                Container(
-                                                  width: 18,
-                                                  height: 18,
-                                                  decoration: BoxDecoration(
-                                                    color: const Color(0xFFFFD600),
-                                                    shape: BoxShape.circle,
-                                                    border: Border.all(
-                                                      color: isSelected
-                                                          ? const Color(0xFF8A6FE8)
-                                                          : Colors.white,
-                                                      width: 2.5,
-                                                    ),
-                                                    boxShadow: [
-                                                      BoxShadow(
-                                                        color: Colors.black.withAlpha(20),
-                                                        blurRadius: 4,
-                                                      ),
-                                                    ],
+                                                  child: _buildTrainCard(
+                                                    text: _soalList[index],
+                                                    isSelected: isSelected,
                                                   ),
+                                                ),
+                                                const SizedBox(width: dotMargin),
+                                                _buildYellowDot(
+                                                  isSelected: isSelected,
+                                                  isMatched: isMatched,
+                                                  size: dotSize,
                                                 ),
                                               ],
                                             ),
@@ -3531,34 +3554,31 @@ class _MenjodohkanScreenState extends State<MenjodohkanScreen> {
 
                                 // Right Column (Jawaban)
                                 SizedBox(
-                                  width: (constraints.maxWidth - 60) / 2,
+                                  width: colWidth,
+                                  height: height,
                                   child: Column(
                                     children: List.generate(4, (index) {
+                                      final isSelected = _selectedRightIndex == index;
+                                      final isMatched = _matches.containsValue(index);
+
                                       return Expanded(
                                         child: Center(
                                           child: GestureDetector(
                                             behavior: HitTestBehavior.opaque,
-                                            onTap: () => _onRightDotTap(index),
+                                            onTap: () => _onRightTap(index),
                                             child: Row(
                                               children: [
-                                                Container(
-                                                  width: 18,
-                                                  height: 18,
-                                                  decoration: BoxDecoration(
-                                                    color: const Color(0xFFFFD600),
-                                                    shape: BoxShape.circle,
-                                                    border: Border.all(color: Colors.white, width: 2.5),
-                                                    boxShadow: [
-                                                      BoxShadow(
-                                                        color: Colors.black.withAlpha(20),
-                                                        blurRadius: 4,
-                                                      ),
-                                                    ],
-                                                  ),
+                                                _buildYellowDot(
+                                                  isSelected: isSelected,
+                                                  isMatched: isMatched,
+                                                  size: dotSize,
                                                 ),
-                                                const SizedBox(width: 8),
+                                                const SizedBox(width: dotMargin),
                                                 Expanded(
-                                                  child: _buildTrainCard(text: _jawabanList[index]),
+                                                  child: _buildTrainCard(
+                                                    text: _jawabanList[index],
+                                                    isSelected: isSelected,
+                                                  ),
                                                 ),
                                               ],
                                             ),
@@ -3571,15 +3591,18 @@ class _MenjodohkanScreenState extends State<MenjodohkanScreen> {
                               ],
                             ),
 
-                            // Foreground Line Painter so rope connects right inside the yellow dots
-                            IgnorePointer(
-                              child: CustomPaint(
-                                size: Size(constraints.maxWidth, constraints.maxHeight),
-                                painter: MatchingTaliPainter(
-                                  matches: _matches,
-                                  itemHeight: itemHeight,
-                                  width: constraints.maxWidth,
-                                  selectedLeft: _selectedLeftIndex,
+                            // Foreground Line Painter so rope connects precisely inside the yellow dots
+                            Positioned.fill(
+                              child: IgnorePointer(
+                                child: CustomPaint(
+                                  size: Size(width, height),
+                                  painter: MatchingTaliPainter(
+                                    matches: _matches,
+                                    stepY: stepY,
+                                    leftDotX: leftDotX,
+                                    rightDotX: rightDotX,
+                                    selectedLeft: _selectedLeftIndex,
+                                  ),
                                 ),
                               ),
                             ),
@@ -3598,123 +3621,170 @@ class _MenjodohkanScreenState extends State<MenjodohkanScreen> {
                 constraints: const BoxConstraints(maxWidth: 440),
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
-                      style: OutlinedButton.styleFrom(
-                        side: const BorderSide(color: Color(0xFFD3C5F8), width: 1.8),
-                        backgroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
-                      onPressed: _resetMatches,
-                      child: Text(
-                        'Ulangi',
-                        style: GoogleFonts.fredoka(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                          color: const Color(0xFF8A6FE8),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF8A6FE8),
-                        foregroundColor: Colors.white,
-                        elevation: 2,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(24),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                      ),
-                      onPressed: () {
-                        int matchBenar = 0;
-                        for (int i = 0; i < 4; i++) {
-                          final rightIdx = _matches[i];
-                          if (rightIdx != null &&
-                              rightIdx >= 0 &&
-                              rightIdx < _jawabanList.length &&
-                              _jawabanList[rightIdx].trim().toLowerCase() ==
-                                  _kunciJawabanKiri[i].trim().toLowerCase()) {
-                            matchBenar++;
-                          }
-                        }
-                        final matchSalah = 4 - matchBenar;
-                        final totalBenar = widget.initialBenar + matchBenar;
-                        final totalSalah = widget.initialSalah + matchSalah;
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => HasilQuizScreen(
-                              userName: widget.userName,
-                              benarCount: totalBenar,
-                              salahCount: totalSalah,
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: Color(0xFFD3C5F8), width: 1.8),
+                            backgroundColor: Colors.white,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                          onPressed: _resetMatches,
+                          child: Text(
+                            'Ulangi',
+                            style: GoogleFonts.fredoka(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFF8A6FE8),
                             ),
                           ),
-                        );
-                      },
-                      child: Text(
-                        'Cek Hasil',
-                        style: GoogleFonts.fredoka(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                    ),
+                      const SizedBox(width: 16),
+                      Expanded(
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF8A6FE8),
+                            foregroundColor: Colors.white,
+                            elevation: 2,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(24),
+                            ),
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                          onPressed: () {
+                            int matchBenar = 0;
+                            for (int i = 0; i < 4; i++) {
+                              final rightIdx = _matches[i];
+                              if (rightIdx != null &&
+                                  rightIdx >= 0 &&
+                                  rightIdx < _jawabanList.length &&
+                                  _jawabanList[rightIdx].trim().toLowerCase() ==
+                                      _kunciJawabanKiri[i].trim().toLowerCase()) {
+                                matchBenar++;
+                              }
+                            }
+                            final matchSalah = 4 - matchBenar;
+                            final totalBenar = widget.initialBenar + matchBenar;
+                            final totalSalah = widget.initialSalah + matchSalah;
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (context) => HasilQuizScreen(
+                                  userName: widget.userName,
+                                  benarCount: totalBenar,
+                                  salahCount: totalSalah,
+                                ),
+                              ),
+                            );
+                          },
+                          child: Text(
+                            'Cek Hasil',
+                            style: GoogleFonts.fredoka(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
             ),
-          ),
+          ],
         ),
-      ],
-    ),
-  ),
-);
+      ),
+    );
   }
 
-  Widget _buildTrainCard({required String text}) {
-    return Container(
-      height: 72,
+  Widget _buildYellowDot({
+    required bool isSelected,
+    required bool isMatched,
+    required double size,
+  }) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 200),
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFD600),
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: isSelected
+              ? const Color(0xFF8A6FE8)
+              : (isMatched ? const Color(0xFF704BD8) : Colors.white),
+          width: isSelected ? 3.0 : 2.5,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: isSelected
+                ? const Color(0xFF8A6FE8).withAlpha(120)
+                : Colors.black.withAlpha(25),
+            blurRadius: isSelected ? 8 : 4,
+            offset: const Offset(0, 1.5),
+          ),
+        ],
+      ),
+      child: isMatched
+          ? Center(
+              child: Container(
+                width: 7,
+                height: 7,
+                decoration: const BoxDecoration(
+                  color: Color(0xFF704BD8),
+                  shape: BoxShape.circle,
+                ),
+              ),
+            )
+          : null,
+    );
+  }
+
+  Widget _buildTrainCard({
+    required String text,
+    bool isSelected = false,
+  }) {
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 180),
+      height: 70,
       decoration: BoxDecoration(
         color: const Color(0xFFFFF099),
         borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: isSelected ? const Color(0xFF8A6FE8) : const Color(0xFFFFE566),
+          width: isSelected ? 2.5 : 1.5,
+        ),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withAlpha(10),
-            blurRadius: 6,
+            color: isSelected
+                ? const Color(0xFF8A6FE8).withAlpha(60)
+                : Colors.black.withAlpha(12),
+            blurRadius: isSelected ? 8 : 6,
             offset: const Offset(0, 3),
           ),
         ],
       ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // White Window
-          Container(
-            margin: const EdgeInsets.all(8),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: Center(
-              child: Text(
-                text,
-                style: GoogleFonts.fredoka(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: AppPalette.textDark,
-                ),
-              ),
+      child: Container(
+        margin: const EdgeInsets.all(7),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Center(
+          child: Text(
+            text,
+            style: GoogleFonts.fredoka(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              color: AppPalette.textDark,
             ),
           ),
-        ],
+        ),
       ),
     );
   }
@@ -3722,32 +3792,35 @@ class _MenjodohkanScreenState extends State<MenjodohkanScreen> {
 
 class MatchingTaliPainter extends CustomPainter {
   final Map<int, int> matches;
-  final double itemHeight;
-  final double width;
+  final double stepY;
+  final double leftDotX;
+  final double rightDotX;
   final int? selectedLeft;
 
   MatchingTaliPainter({
     required this.matches,
-    required this.itemHeight,
-    required this.width,
+    required this.stepY,
+    required this.leftDotX,
+    required this.rightDotX,
     this.selectedLeft,
   });
 
   @override
   void paint(Canvas canvas, Size size) {
-    final leftX = ((width - 60) / 2) - 9;
-    final rightX = width - ((width - 60) / 2) + 9;
-
-    final stepY = size.height / 4;
-
-    final paint = Paint()
-      ..color = const Color(0xFF8A6FE8)
-      ..strokeWidth = 3.5
+    final shadowPaint = Paint()
+      ..color = const Color(0xFF8A6FE8).withAlpha(50)
+      ..strokeWidth = 6.0
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
 
-    final dotPaint = Paint()
+    final ropePaint = Paint()
       ..color = const Color(0xFF8A6FE8)
+      ..strokeWidth = 3.8
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round;
+
+    final pinPaint = Paint()
+      ..color = const Color(0xFF704BD8)
       ..style = PaintingStyle.fill;
 
     matches.forEach((leftIdx, rightIdx) {
@@ -3755,23 +3828,49 @@ class MatchingTaliPainter extends CustomPainter {
       final endY = (rightIdx * stepY) + (stepY / 2);
 
       final path = Path();
-      path.moveTo(leftX, startY);
-      // Gentle curve for "tali" rope effect
-      final controlX1 = leftX + (rightX - leftX) * 0.4;
-      final controlX2 = leftX + (rightX - leftX) * 0.6;
-      path.cubicTo(controlX1, startY, controlX2, endY, rightX, endY);
+      path.moveTo(leftDotX, startY);
 
-      canvas.drawPath(path, paint);
-      canvas.drawCircle(Offset(leftX, startY), 4.0, dotPaint);
-      canvas.drawCircle(Offset(rightX, endY), 4.0, dotPaint);
+      if ((startY - endY).abs() < 1.0) {
+        // Same row: soft natural catenary sag downward
+        final midX = (leftDotX + rightDotX) / 2;
+        path.quadraticBezierTo(midX, startY + 8.0, rightDotX, endY);
+      } else {
+        // Crossing rows: smooth symmetric S-curve
+        final dx = rightDotX - leftDotX;
+        final c1X = leftDotX + dx * 0.5;
+        final c2X = leftDotX + dx * 0.5;
+        path.cubicTo(c1X, startY, c2X, endY, rightDotX, endY);
+      }
+
+      // Draw shadow and rope
+      canvas.drawPath(path, shadowPaint);
+      canvas.drawPath(path, ropePaint);
+
+      // Draw socket pins firmly anchoring the rope into the yellow circle centers
+      canvas.drawCircle(Offset(leftDotX, startY), 4.5, pinPaint);
+      canvas.drawCircle(Offset(rightDotX, endY), 4.5, pinPaint);
     });
+
+    // Optional indicator guide if a left item is selected but not yet paired
+    if (selectedLeft != null && !matches.containsKey(selectedLeft)) {
+      final startY = (selectedLeft! * stepY) + (stepY / 2);
+      final previewPaint = Paint()
+        ..color = const Color(0xFF8A6FE8).withAlpha(140)
+        ..strokeWidth = 2.5
+        ..style = PaintingStyle.stroke
+        ..strokeCap = StrokeCap.round;
+
+      final previewPath = Path();
+      previewPath.moveTo(leftDotX, startY);
+      previewPath.lineTo(leftDotX + 22.0, startY);
+      canvas.drawPath(previewPath, previewPaint);
+      canvas.drawCircle(Offset(leftDotX + 22.0, startY), 3.0, previewPaint..style = PaintingStyle.fill);
+    }
   }
 
   @override
   bool shouldRepaint(covariant MatchingTaliPainter oldDelegate) => true;
 }
-
-// ==========================================
 // 8. HASIL QUIZ SCREEN (Gambar 5 dari upload baru)
 // ==========================================
 class HasilQuizScreen extends StatelessWidget {
