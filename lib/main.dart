@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'api_service.dart';
+import 'petunjuk_profil.dart';
 
 void main() {
   runApp(const MathVentureApp());
@@ -82,7 +83,7 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
     super.initState();
 
     _namaController = TextEditingController();
-    _kelasController = TextEditingController();
+    _kelasController = TextEditingController(text: '3 SD');
     _sekolahController = TextEditingController();
 
     _namaController.addListener(() => setState(() {}));
@@ -538,43 +539,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _showInfoSheet({required String title, required String message}) {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppPalette.cream,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-        title: Text(
-          title,
-          style: GoogleFonts.fredoka(
-            fontWeight: FontWeight.w700,
-            color: AppPalette.textDark,
-          ),
-        ),
-        content: Text(
-          message,
-          style: GoogleFonts.fredoka(
-            fontSize: 15,
-            color: AppPalette.textDark,
-            height: 1.45,
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text(
-              'Tutup',
-              style: GoogleFonts.fredoka(
-                fontWeight: FontWeight.w700,
-                color: AppPalette.buttonActive,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -669,12 +633,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     bgColor: AppPalette.blue,
                     iconAsset: 'images/icons/TanyaAI.png',
                     title: 'Tanya AI',
-                    subtitle: 'Pantau perkembangan\nbelajarmu',
+                    subtitle: 'Tanya soal matematika\n& main game seru',
                     buttonColor: AppPalette.accentBlue,
-                    onTap: () => _showInfoSheet(
-                      title: 'Tanya AI MathVenture',
-                      message:
-                          'Halo ${widget.userName}! Tips belajar hari ini:\n• Untuk membandingkan bilangan ratusan, lihat angka ratusannya dulu.\n• Latih terus kemampuanmu di menu Materi dan Quiz Game!',
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (context) => TanyaAIScreen(userName: widget.userName),
+                      ),
                     ),
                   ),
                 ],
@@ -806,11 +770,14 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'Petunjuk',
             isSelected: _currentNavIndex == 2,
             onTap: () {
-              setState(() => _currentNavIndex = 2);
-              _showInfoSheet(
-                title: 'Petunjuk Belajar',
-                message:
-                    '1. Buka menu Materi untuk mempelajari konsep matematika terbaru dari guru/admin.\n2. Buka menu Quiz Game (Spin Game, Flash Card, Menjodohkan) untuk menguji pemahamanmu.\n3. Lihat skormu di Hasil Quiz!',
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => PetunjukScreen(
+                    userName: widget.userName,
+                    userKelas: widget.userKelas,
+                    userSekolah: widget.userSekolah,
+                  ),
+                ),
               );
             },
           ),
@@ -820,11 +787,14 @@ class _HomeScreenState extends State<HomeScreen> {
             label: 'Profil',
             isSelected: _currentNavIndex == 3,
             onTap: () {
-              setState(() => _currentNavIndex = 3);
-              _showInfoSheet(
-                title: 'Profil Siswa',
-                message:
-                    'Nama: ${widget.userName}\nKelas: ${widget.userKelas}\nSekolah: ${widget.userSekolah}\nServer: ${ApiService.baseUrl}',
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => ProfilScreen(
+                    userName: widget.userName,
+                    userKelas: widget.userKelas,
+                    userSekolah: widget.userSekolah,
+                  ),
+                ),
               );
             },
           ),
@@ -990,6 +960,61 @@ class _MateriScreenState extends State<MateriScreen> {
               child: ListView(
                 padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                 children: [
+                  if (_loadingMateri && _backendMateri.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Center(
+                        child: Text(
+                          'Memuat materi terbaru dari server...',
+                          style: GoogleFonts.fredoka(fontSize: 13, color: AppPalette.textMuted),
+                        ),
+                      ),
+                    ),
+                  if (_backendMateri.isNotEmpty)
+                    ..._backendMateri.asMap().entries.map((entry) {
+                      final idx = entry.key;
+                      final m = entry.value;
+                      final bgColors = [
+                        AppPalette.pink,
+                        AppPalette.blue,
+                        AppPalette.yellow,
+                        AppPalette.lavender,
+                      ];
+                      final accentColors = [
+                        AppPalette.accentPink,
+                        AppPalette.accentBlue,
+                        AppPalette.accentYellow,
+                        AppPalette.accentLavender,
+                      ];
+                      final icons = [
+                        'images/icons/MengenalBilangan.png',
+                        'images/icons/PenjumlahanPengurangan.png',
+                        'images/icons/BentukGeometri.png',
+                        'images/icons/Materi.png',
+                      ];
+                      final progressVal = idx == 0 ? 0.55 : (idx == 1 ? 0.40 : 0.0);
+                      final progressText = idx == 0
+                          ? '55% selesai'
+                          : (idx == 1 ? '40% selesai' : 'Belum dimulai');
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 14),
+                        child: _buildMateriItemCard(
+                          bgColor: bgColors[idx % bgColors.length],
+                          iconWidget: Image.asset(
+                            icons[idx % icons.length],
+                            width: 36,
+                            height: 36,
+                            fit: BoxFit.contain,
+                          ),
+                          title: m.judul,
+                          progressValue: progressVal,
+                          progressLabel: progressText,
+                          accentColor: accentColors[idx % accentColors.length],
+                          onTap: () => _openMateriDetail(context, m),
+                        ),
+                      );
+                    }),
+                  if (_backendMateri.isEmpty) ...[
                   _buildMateriItemCard(
                     bgColor: AppPalette.pink,
                     iconWidget: Image.asset(
@@ -1012,56 +1037,6 @@ class _MateriScreenState extends State<MateriScreen> {
                     },
                   ),
                   const SizedBox(height: 14),
-                  if (_loadingMateri)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 12),
-                      child: Center(
-                        child: Text(
-                          'Memuat materi terbaru dari server...',
-                          style: GoogleFonts.fredoka(fontSize: 13, color: AppPalette.textMuted),
-                        ),
-                      ),
-                    ),
-                  ..._backendMateri
-                      .where((m) => !m.judul.toLowerCase().contains('mengenal bilangan'))
-                      .toList()
-                      .asMap()
-                      .entries
-                      .map((entry) {
-                    final idx = entry.key;
-                    final m = entry.value;
-                    final bgColors = [AppPalette.blue, AppPalette.yellow, AppPalette.lavender, AppPalette.pink];
-                    final accentColors = [
-                      AppPalette.accentBlue,
-                      AppPalette.accentYellow,
-                      AppPalette.accentLavender,
-                      AppPalette.accentPink,
-                    ];
-                    final icons = [
-                      'images/icons/PenjumlahanPengurangan.png',
-                      'images/icons/BentukGeometri.png',
-                      'images/icons/MengenalBilangan.png',
-                      'images/icons/Materi.png',
-                    ];
-                    return Padding(
-                      padding: const EdgeInsets.only(bottom: 14),
-                      child: _buildMateriItemCard(
-                        bgColor: bgColors[idx % bgColors.length],
-                        iconWidget: Image.asset(
-                          icons[idx % icons.length],
-                          width: 36,
-                          height: 36,
-                          fit: BoxFit.contain,
-                        ),
-                        title: m.judul,
-                        progressValue: idx == 0 ? 0.40 : 0.0,
-                        progressLabel: idx == 0 ? '40% selesai' : m.deskripsi,
-                        accentColor: accentColors[idx % accentColors.length],
-                        onTap: () => _openMateriDetail(context, m),
-                      ),
-                    );
-                  }),
-                  if (_backendMateri.isEmpty) ...[
                   _buildMateriItemCard(
                     bgColor: AppPalette.blue,
                     iconWidget: Image.asset(
@@ -1491,7 +1466,10 @@ class _DynamicMateriDetailScreenState extends State<DynamicMateriDetailScreen> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => SpinGameScreen(userName: widget.userName),
+                              builder: (context) => SpinGameScreen(
+                                userName: widget.userName,
+                                materiId: widget.materi.id,
+                              ),
                             ),
                           );
                         },
@@ -2683,7 +2661,8 @@ class WheelMiniPainter extends CustomPainter {
 // ==========================================
 class SpinGameScreen extends StatefulWidget {
   final String userName;
-  const SpinGameScreen({super.key, required this.userName});
+  final int? materiId;
+  const SpinGameScreen({super.key, required this.userName, this.materiId});
 
   @override
   State<SpinGameScreen> createState() => _SpinGameScreenState();
@@ -2722,12 +2701,18 @@ class _SpinGameScreenState extends State<SpinGameScreen>
 
   Future<void> _loadSoalFromBackend() async {
     try {
-      final list = await ApiService.fetchSoal();
-      if (mounted && list.isNotEmpty) {
+      final allSoal = await ApiService.fetchSoal();
+      final prioritized = widget.materiId != null
+          ? [
+              ...allSoal.where((s) => s.materiId == widget.materiId),
+              ...allSoal.where((s) => s.materiId != widget.materiId),
+            ]
+          : allSoal;
+      if (mounted && prioritized.isNotEmpty) {
         setState(() {
-          for (int i = 0; i < list.length && i < _wheelQuestions.length; i++) {
-            _wheelQuestions[i]['question'] = list[i].pertanyaan;
-            _wheelQuestions[i]['answer'] = list[i].jawaban;
+          for (int i = 0; i < prioritized.length && i < _wheelQuestions.length; i++) {
+            _wheelQuestions[i]['question'] = prioritized[i].pertanyaan;
+            _wheelQuestions[i]['answer'] = prioritized[i].jawaban;
           }
         });
       }
@@ -3483,116 +3468,136 @@ class _MenjodohkanScreenState extends State<MenjodohkanScreen> {
 
             // MATCHING BOARD WITH INTERACTIVE TALI
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: LayoutBuilder(
-                  builder: (context, constraints) {
-                    final itemHeight = (constraints.maxHeight - 48) / 4;
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 440),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 20),
+                    child: LayoutBuilder(
+                      builder: (context, constraints) {
+                        final itemHeight = constraints.maxHeight / 4;
 
-                    return Stack(
-                      children: [
-                        // Background Line Painter for connecting tali
-                        CustomPaint(
-                          size: Size(constraints.maxWidth, constraints.maxHeight),
-                          painter: MatchingTaliPainter(
-                            matches: _matches,
-                            itemHeight: itemHeight,
-                            width: constraints.maxWidth,
-                            selectedLeft: _selectedLeftIndex,
-                          ),
-                        ),
-
-                        // Two Columns (Soal & Jawaban)
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        return Stack(
                           children: [
-                            // Left Column (Soal)
-                            SizedBox(
-                              width: (constraints.maxWidth - 60) / 2,
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                                children: List.generate(4, (index) {
-                                  final isSelected = _selectedLeftIndex == index;
-                                  return Row(
-                                    children: [
-                                      Expanded(
-                                        child: _buildTrainCard(text: _soalList[index]),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      GestureDetector(
-                                        onTap: () => _onLeftDotTap(index),
-                                        child: Container(
-                                          width: 18,
-                                          height: 18,
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFFFD600),
-                                            shape: BoxShape.circle,
-                                            border: Border.all(
-                                              color: isSelected ? const Color(0xFF8A6FE8) : Colors.white,
-                                              width: 2.5,
+                            // Two Columns (Soal & Jawaban)
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                // Left Column (Soal)
+                                SizedBox(
+                                  width: (constraints.maxWidth - 60) / 2,
+                                  child: Column(
+                                    children: List.generate(4, (index) {
+                                      final isSelected = _selectedLeftIndex == index;
+                                      return Expanded(
+                                        child: Center(
+                                          child: GestureDetector(
+                                            behavior: HitTestBehavior.opaque,
+                                            onTap: () => _onLeftDotTap(index),
+                                            child: Row(
+                                              children: [
+                                                Expanded(
+                                                  child: _buildTrainCard(text: _soalList[index]),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Container(
+                                                  width: 18,
+                                                  height: 18,
+                                                  decoration: BoxDecoration(
+                                                    color: const Color(0xFFFFD600),
+                                                    shape: BoxShape.circle,
+                                                    border: Border.all(
+                                                      color: isSelected
+                                                          ? const Color(0xFF8A6FE8)
+                                                          : Colors.white,
+                                                      width: 2.5,
+                                                    ),
+                                                    boxShadow: [
+                                                      BoxShadow(
+                                                        color: Colors.black.withAlpha(20),
+                                                        blurRadius: 4,
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                              ],
                                             ),
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: Colors.black.withAlpha(20),
-                                                blurRadius: 4,
-                                              ),
-                                            ],
                                           ),
                                         ),
-                                      ),
-                                    ],
-                                  );
-                                }),
-                              ),
+                                      );
+                                    }),
+                                  ),
+                                ),
+
+                                // Right Column (Jawaban)
+                                SizedBox(
+                                  width: (constraints.maxWidth - 60) / 2,
+                                  child: Column(
+                                    children: List.generate(4, (index) {
+                                      return Expanded(
+                                        child: Center(
+                                          child: GestureDetector(
+                                            behavior: HitTestBehavior.opaque,
+                                            onTap: () => _onRightDotTap(index),
+                                            child: Row(
+                                              children: [
+                                                Container(
+                                                  width: 18,
+                                                  height: 18,
+                                                  decoration: BoxDecoration(
+                                                    color: const Color(0xFFFFD600),
+                                                    shape: BoxShape.circle,
+                                                    border: Border.all(color: Colors.white, width: 2.5),
+                                                    boxShadow: [
+                                                      BoxShadow(
+                                                        color: Colors.black.withAlpha(20),
+                                                        blurRadius: 4,
+                                                      ),
+                                                    ],
+                                                  ),
+                                                ),
+                                                const SizedBox(width: 8),
+                                                Expanded(
+                                                  child: _buildTrainCard(text: _jawabanList[index]),
+                                                ),
+                                              ],
+                                            ),
+                                          ),
+                                        ),
+                                      );
+                                    }),
+                                  ),
+                                ),
+                              ],
                             ),
 
-                            // Right Column (Jawaban)
-                            SizedBox(
-                              width: (constraints.maxWidth - 60) / 2,
-                              child: Column(
-                                mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                                children: List.generate(4, (index) {
-                                  return Row(
-                                    children: [
-                                      GestureDetector(
-                                        onTap: () => _onRightDotTap(index),
-                                        child: Container(
-                                          width: 18,
-                                          height: 18,
-                                          decoration: BoxDecoration(
-                                            color: const Color(0xFFFFD600),
-                                            shape: BoxShape.circle,
-                                            border: Border.all(color: Colors.white, width: 2.5),
-                                            boxShadow: [
-                                              BoxShadow(
-                                                color: Colors.black.withAlpha(20),
-                                                blurRadius: 4,
-                                              ),
-                                            ],
-                                          ),
-                                        ),
-                                      ),
-                                      const SizedBox(width: 8),
-                                      Expanded(
-                                        child: _buildTrainCard(text: _jawabanList[index]),
-                                      ),
-                                    ],
-                                  );
-                                }),
+                            // Foreground Line Painter so rope connects right inside the yellow dots
+                            IgnorePointer(
+                              child: CustomPaint(
+                                size: Size(constraints.maxWidth, constraints.maxHeight),
+                                painter: MatchingTaliPainter(
+                                  matches: _matches,
+                                  itemHeight: itemHeight,
+                                  width: constraints.maxWidth,
+                                  selectedLeft: _selectedLeftIndex,
+                                ),
                               ),
                             ),
                           ],
-                        ),
-                      ],
-                    );
-                  },
+                        );
+                      },
+                    ),
+                  ),
                 ),
               ),
             ),
 
             // Action Buttons: Ulangi & Cek Hasil
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 440),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
               child: Row(
                 children: [
                   Expanded(
@@ -3666,10 +3671,12 @@ class _MenjodohkanScreenState extends State<MenjodohkanScreen> {
                 ],
               ),
             ),
-          ],
+          ),
         ),
-      ),
-    );
+      ],
+    ),
+  ),
+);
   }
 
   Widget _buildTrainCard({required String text}) {
@@ -3728,8 +3735,8 @@ class MatchingTaliPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final leftX = ((width - 60) / 2) + 9;
-    final rightX = width - ((width - 60) / 2) - 9;
+    final leftX = ((width - 60) / 2) - 9;
+    final rightX = width - ((width - 60) / 2) + 9;
 
     final stepY = size.height / 4;
 
@@ -3738,6 +3745,10 @@ class MatchingTaliPainter extends CustomPainter {
       ..strokeWidth = 3.5
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round;
+
+    final dotPaint = Paint()
+      ..color = const Color(0xFF8A6FE8)
+      ..style = PaintingStyle.fill;
 
     matches.forEach((leftIdx, rightIdx) {
       final startY = (leftIdx * stepY) + (stepY / 2);
@@ -3751,6 +3762,8 @@ class MatchingTaliPainter extends CustomPainter {
       path.cubicTo(controlX1, startY, controlX2, endY, rightX, endY);
 
       canvas.drawPath(path, paint);
+      canvas.drawCircle(Offset(leftX, startY), 4.0, dotPaint);
+      canvas.drawCircle(Offset(rightX, endY), 4.0, dotPaint);
     });
   }
 
@@ -4086,6 +4099,550 @@ class HasilQuizScreen extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+// ==========================================
+// 9. TANYA AI SCREEN (SESUAI DESAIN MOCKUP AI TUTOR MATHVENTURE)
+// ==========================================
+class _AiChatMessage {
+  final bool isUser;
+  final String text;
+  final List<String> steps;
+  final String gamePrompt;
+  final List<String> recommendedGames;
+
+  const _AiChatMessage({
+    required this.isUser,
+    required this.text,
+    this.steps = const [],
+    this.gamePrompt = '',
+    this.recommendedGames = const [],
+  });
+}
+
+class TanyaAIScreen extends StatefulWidget {
+  final String userName;
+  const TanyaAIScreen({super.key, required this.userName});
+
+  @override
+  State<TanyaAIScreen> createState() => _TanyaAIScreenState();
+}
+
+class _TanyaAIScreenState extends State<TanyaAIScreen> {
+  final TextEditingController _inputController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
+  final List<_AiChatMessage> _messages = [];
+  bool _isTyping = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _messages.add(
+      _AiChatMessage(
+        isUser: false,
+        text:
+            'Halo ${widget.userName}! Aku AI Tutor kamu. Mau tanya apa soal matematika hari ini?',
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _inputController.dispose();
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _sendMessage([String? presetText]) async {
+    final text = (presetText ?? _inputController.text).trim();
+    if (text.isEmpty || _isTyping) return;
+
+    if (presetText == null) {
+      _inputController.clear();
+    }
+
+    setState(() {
+      _messages.add(_AiChatMessage(isUser: true, text: text));
+      _isTyping = true;
+    });
+    _scrollToBottom();
+
+    final aiReply = await ApiService.askAi(
+      message: text,
+      userName: widget.userName,
+    );
+
+    if (!mounted) return;
+    setState(() {
+      _isTyping = false;
+      _messages.add(
+        _AiChatMessage(
+          isUser: false,
+          text: aiReply.reply.replaceAll('**', '').replaceAll('*', ''),
+          steps: aiReply.steps,
+          gamePrompt: aiReply.gamePrompt,
+          recommendedGames: aiReply.recommendedGames,
+        ),
+      );
+    });
+    _scrollToBottom();
+  }
+
+  void _scrollToBottom() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_scrollController.hasClients) {
+        _scrollController.animateTo(
+          _scrollController.position.maxScrollExtent + 180,
+          duration: const Duration(milliseconds: 350),
+          curve: Curves.easeOut,
+        );
+      }
+    });
+  }
+
+  void _openGame(String gameKey) {
+    if (gameKey == 'spin') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => SpinGameScreen(userName: widget.userName),
+        ),
+      );
+    } else if (gameKey == 'flashcard') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => FlashCardScreen(userName: widget.userName),
+        ),
+      );
+    } else if (gameKey == 'matching') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => MenjodohkanScreen(userName: widget.userName),
+        ),
+      );
+    } else {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (context) => QuizGameMenuScreen(userName: widget.userName),
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final topPadding = MediaQuery.of(context).padding.top;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFFDF8F4),
+      body: Column(
+        children: [
+          // Top Purple-Pink Gradient Header
+          Container(
+            width: double.infinity,
+            padding: EdgeInsets.fromLTRB(16, topPadding + 18, 16, 22),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                colors: [Color(0xFF8C72F2), Color(0xFFD799D7)],
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+              ),
+            ),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: Row(
+                  children: [
+                    // Translucent lavender circle back button
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFC5B5F9),
+                        shape: BoxShape.circle,
+                      ),
+                      child: IconButton(
+                        icon: const Icon(
+                          Icons.arrow_back_ios_new_rounded,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                        onPressed: () => Navigator.pop(context),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    // White circular Star Avatar
+                    Container(
+                      width: 64,
+                      height: 64,
+                      decoration: const BoxDecoration(
+                        color: Colors.white,
+                        shape: BoxShape.circle,
+                      ),
+                      padding: const EdgeInsets.all(9),
+                      child: Image.asset(
+                        'images/icons/Bintang.png',
+                        fit: BoxFit.contain,
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    // Title & Subtitle
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'AI Tutor\nMathVenture',
+                            style: GoogleFonts.fredoka(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                              height: 1.15,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Siap bantu kamu belajar!',
+                            style: GoogleFonts.fredoka(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w500,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+
+          // Chat Messages Area (Responsive for Mobile & Desktop)
+          Expanded(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: ListView.builder(
+                  controller: _scrollController,
+                  padding: const EdgeInsets.fromLTRB(14, 24, 18, 16),
+                  itemCount: _messages.length + (_isTyping ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (index == _messages.length && _isTyping) {
+                      return _buildTypingBubble();
+                    }
+                    final msg = _messages[index];
+                    return msg.isUser ? _buildUserBubble(msg) : _buildAiBubble(msg);
+                  },
+                ),
+              ),
+            ),
+          ),
+
+          // Bottom Floating Pill Input Bar
+          SafeArea(
+            top: false,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 760),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(18, 6, 18, 18),
+                  child: Container(
+                    height: 54,
+                    padding: const EdgeInsets.only(left: 22, right: 8),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(30),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withAlpha(22),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: TextField(
+                            controller: _inputController,
+                            onSubmitted: (_) => _sendMessage(),
+                            style: GoogleFonts.fredoka(
+                              fontSize: 15,
+                              color: AppPalette.textDark,
+                            ),
+                            decoration: InputDecoration(
+                              hintText: 'Tulis pertanyaanmu...',
+                              hintStyle: GoogleFonts.fredoka(
+                                fontSize: 15,
+                                color: const Color(0xFF9E9E9E),
+                              ),
+                              border: InputBorder.none,
+                              isDense: true,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Container(
+                          width: 40,
+                          height: 40,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF8364E8),
+                            shape: BoxShape.circle,
+                          ),
+                          child: IconButton(
+                            padding: EdgeInsets.zero,
+                            icon: const Icon(
+                              Icons.send_rounded,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                            onPressed: _isTyping ? null : () => _sendMessage(),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildUserBubble(_AiChatMessage msg) {
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Container(
+        margin: const EdgeInsets.only(bottom: 16, left: 54),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+        decoration: BoxDecoration(
+          color: const Color(0xFF8364E8),
+          borderRadius: BorderRadius.circular(22),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withAlpha(15),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
+        ),
+        child: Text(
+          msg.text,
+          style: GoogleFonts.fredoka(
+            fontSize: 15,
+            fontWeight: FontWeight.w500,
+            color: Colors.white,
+            height: 1.38,
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTypingBubble() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          _buildSmallStarAvatar(),
+          const SizedBox(width: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(22),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withAlpha(20),
+                  blurRadius: 10,
+                  offset: const Offset(0, 4),
+                ),
+              ],
+            ),
+            child: Text(
+              'AI Tutor sedang mengetik...',
+              style: GoogleFonts.fredoka(
+                fontSize: 14.5,
+                fontWeight: FontWeight.w400,
+                color: AppPalette.textMuted,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSmallStarAvatar() {
+    return Container(
+      width: 42,
+      height: 42,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withAlpha(22),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      padding: const EdgeInsets.all(6),
+      child: Image.asset(
+        'images/icons/Bintang.png',
+        fit: BoxFit.contain,
+      ),
+    );
+  }
+
+  Widget _buildAiBubble(_AiChatMessage msg) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 18, right: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          _buildSmallStarAvatar(),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(22),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withAlpha(20),
+                    blurRadius: 10,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    msg.text,
+                    style: GoogleFonts.fredoka(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w400,
+                      color: AppPalette.textDark,
+                      height: 1.42,
+                    ),
+                  ),
+                  if (msg.steps.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: AppPalette.yellow,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Cara menghitung:',
+                            style: GoogleFonts.fredoka(
+                              fontSize: 13.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppPalette.textDark,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          ...msg.steps.map(
+                            (step) => Padding(
+                              padding: const EdgeInsets.only(bottom: 3),
+                              child: Text(
+                                '• $step',
+                                style: GoogleFonts.fredoka(
+                                  fontSize: 13.5,
+                                  color: AppPalette.textDark,
+                                  height: 1.35,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (msg.gamePrompt.isNotEmpty && msg.recommendedGames.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      msg.gamePrompt,
+                      style: GoogleFonts.fredoka(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF8364E8),
+                        height: 1.35,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children: [
+                        _buildGameShortcutButton(
+                          label: 'Spin Game',
+                          color: AppPalette.accentPink,
+                          onTap: () => _openGame('spin'),
+                        ),
+                        _buildGameShortcutButton(
+                          label: 'Flash Card',
+                          color: AppPalette.accentBlue,
+                          onTap: () => _openGame('flashcard'),
+                        ),
+                        _buildGameShortcutButton(
+                          label: 'Menjodohkan',
+                          color: AppPalette.accentLavender,
+                          onTap: () => _openGame('matching'),
+                        ),
+                      ],
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildGameShortcutButton({
+    required String label,
+    required Color color,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Text(
+          label,
+          style: GoogleFonts.fredoka(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: Colors.white,
+          ),
         ),
       ),
     );
