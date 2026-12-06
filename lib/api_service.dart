@@ -213,6 +213,39 @@ class ApiService {
     );
   }
 
+  /// Memperbarui data siswa di backend (PUT /api/users/:id).
+  static Future<UserModel> updateUser({
+    required int id,
+    required String nama,
+    required String kelas,
+    required String sekolah,
+    String? token,
+  }) async {
+    final response = await http
+        .put(
+          Uri.parse('$baseUrl/api/users/$id'),
+          headers: {
+            'Content-Type': 'application/json',
+            if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
+          },
+          body: jsonEncode({
+            'nama': nama.trim(),
+            'kelas': kelas.trim(),
+            'sekolah': sekolah.trim(),
+          }),
+        )
+        .timeout(const Duration(seconds: 8));
+
+    final dynamic decoded = jsonDecode(response.body);
+    if (response.statusCode == 200 && decoded is Map<String, dynamic>) {
+      return UserModel.fromJson(decoded, token: token);
+    }
+    final message = decoded is Map<String, dynamic>
+        ? (decoded['message']?.toString() ?? 'Gagal memperbarui profil')
+        : 'Gagal memperbarui profil';
+    throw ApiAuthException(message, statusCode: response.statusCode);
+  }
+
   static Future<List<MateriModel>> fetchMateri() async {
     final response = await http
         .get(Uri.parse('$baseUrl/api/materi'))

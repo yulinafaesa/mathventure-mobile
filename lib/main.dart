@@ -3,36 +3,80 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'api_service.dart';
+import 'app_palette.dart';
+import 'app_routes.dart';
+import 'app_session.dart';
+import 'app_settings.dart';
+import 'app_strings.dart';
 import 'petunjuk_profil.dart';
+import 'progress_store.dart';
+import 'settings_screen.dart';
+import 'widgets/app_bottom_nav.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Muat pengaturan tersimpan (bahasa & musik) sebelum aplikasi tampil.
+  await AppSettings.instance.load();
   runApp(const MathVentureApp());
 }
 
-/// Official Pastel Palette from design guide
-class AppPalette {
-  static const Color cream = Color(0xFFFEFBF3); // Background
-  static const Color yellow = Color(0xFFFEF4CD); // Materi
-  static const Color lavender = Color(0xFFE4D9FA); // Quiz Game
-  static const Color blue = Color(0xFFDBF2FC); // Tanya AI
-  static const Color pink = Color(0xFFFCDBE6); // Progress & Petunjuk
+class MathVentureApp extends StatefulWidget {
+  const MathVentureApp({super.key});
 
-  static const Color textDark = Color(0xFF372820); // Dark chocolate heading & body
-  static const Color textMuted = Color(0xFF6B5E57); // Soft body text
-  static const Color textHint = Color(0xFFA0A0A0); // Input placeholder
-  static const Color border = Color(0xFFB0B0B0); // Outline border
-  static const Color buttonActive = Color(0xFFF5A623); // Golden Yellow button
-  static const Color buttonInactive = Color(0xFFB0B0B0); // Disabled button
-
-  // Accent button colors for cards
-  static const Color accentYellow = Color(0xFFF5A623);
-  static const Color accentLavender = Color(0xFF8A6FE8);
-  static const Color accentPink = Color(0xFFEE5A83);
-  static const Color accentBlue = Color(0xFF3E9BE5);
+  @override
+  State<MathVentureApp> createState() => _MathVentureAppState();
 }
 
-class MathVentureApp extends StatelessWidget {
-  const MathVentureApp({super.key});
+class _MathVentureAppState extends State<MathVentureApp> with WidgetsBindingObserver {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      MusicService.instance.onAppForeground();
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden ||
+        state == AppLifecycleState.detached) {
+      MusicService.instance.onAppBackground();
+    }
+  }
+
+  Route<dynamic>? _onGenerateRoute(RouteSettings settings) {
+    final Widget page;
+    switch (settings.name) {
+      case AppRoutes.materi:
+        page = MateriScreen(userName: AppSession.nama);
+      case AppRoutes.quiz:
+        page = QuizGameMenuScreen(userName: AppSession.nama);
+      case AppRoutes.petunjuk:
+        page = PetunjukScreen(
+          userName: AppSession.nama,
+          userKelas: AppSession.kelas,
+          userSekolah: AppSession.sekolah,
+        );
+      case AppRoutes.profil:
+        page = ProfilScreen(
+          userName: AppSession.nama,
+          userKelas: AppSession.kelas,
+          userSekolah: AppSession.sekolah,
+        );
+      case AppRoutes.pengaturan:
+        page = const SettingsScreen();
+      default:
+        return null;
+    }
+    return MaterialPageRoute<void>(settings: settings, builder: (_) => page);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,6 +88,23 @@ class MathVentureApp extends StatelessWidget {
         fontFamily: GoogleFonts.fredoka().fontFamily,
         useMaterial3: true,
       ),
+      onGenerateRoute: _onGenerateRoute,
+      builder: (context, child) {
+        // Menyebarkan bahasa aktif ke semua halaman dan memulai musik
+        // pada sentuhan pertama (browser memblokir autoplay sebelum itu).
+        return ListenableBuilder(
+          listenable: AppSettings.instance,
+          builder: (context, _) => AppLangScope(
+            language: AppSettings.instance.language,
+            child: Listener(
+              behavior: HitTestBehavior.translucent,
+              onPointerDown: (_) => MusicService.instance.ensureStarted(),
+              onPointerUp: (_) => MusicService.instance.ensureStarted(),
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ),
+        );
+      },
       home: const SplashLoginScreen(),
     );
   }
@@ -174,6 +235,8 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
         kelas: enteredKelas,
         sekolah: enteredSekolah,
       );
+      AppSession.start(user);
+      await ProgressStore.instance.loadFor(user.nama);
       if (!mounted) return;
       Navigator.of(context).pushReplacement(
         MaterialPageRoute(
@@ -191,6 +254,14 @@ class _SplashLoginScreenState extends State<SplashLoginScreen>
       if (!mounted) return;
       // Fallback offline khusus user demo 'eca' bila server belum dinyalakan
       if (enteredName.toLowerCase() == 'eca') {
+        AppSession.start(UserModel(
+          id: 0,
+          nama: enteredName,
+          kelas: enteredKelas,
+          sekolah: enteredSekolah,
+        ));
+        await ProgressStore.instance.loadFor(enteredName);
+        if (!mounted) return;
         Navigator.of(context).pushReplacement(
           MaterialPageRoute(
             builder: (context) => HomeScreen(
@@ -521,8 +592,6 @@ class HomeScreen extends StatefulWidget {
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _currentNavIndex = 0;
-
   void _navigateToMateri() {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -566,25 +635,41 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ],
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Row(
                       children: [
-                        Text(
-                          'Halo, ${widget.userName} !',
-                          style: GoogleFonts.fredoka(
-                            fontSize: 22,
-                            fontWeight: FontWeight.w700,
-                            color: AppPalette.textDark,
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                context.tr('home.hello', args: {'name': widget.userName}),
+                                style: GoogleFonts.fredoka(
+                                  fontSize: 22,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppPalette.textDark,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                context.tr('home.continue'),
+                                style: GoogleFonts.fredoka(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w400,
+                                  color: AppPalette.textMuted,
+                                ),
+                              ),
+                            ],
                           ),
                         ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'Yuk lanjutkan belajarmu',
-                          style: GoogleFonts.fredoka(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w400,
-                            color: AppPalette.textMuted,
+                        IconButton(
+                          tooltip: context.tr('settings.title'),
+                          icon: const Icon(
+                            Icons.settings_rounded,
+                            color: AppPalette.accentLavender,
+                            size: 28,
                           ),
+                          onPressed: () =>
+                              Navigator.of(context).pushNamed(AppRoutes.pengaturan),
                         ),
                       ],
                     ),
@@ -595,8 +680,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   _buildMenuCard(
                     bgColor: AppPalette.yellow,
                     iconAsset: 'images/icons/Materi.png',
-                    title: 'Materi',
-                    subtitle: 'Pelajari konsep\nmatematika',
+                    title: context.tr('menu.materi'),
+                    subtitle: context.tr('menu.materi.sub'),
                     buttonColor: AppPalette.accentYellow,
                     onTap: _navigateToMateri,
                   ),
@@ -606,8 +691,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   _buildMenuCard(
                     bgColor: AppPalette.lavender,
                     iconAsset: 'images/icons/QuizGame.png',
-                    title: 'Quiz Game',
-                    subtitle: 'Uji kemampuanmu\ndengan seru',
+                    title: context.tr('menu.quiz'),
+                    subtitle: context.tr('menu.quiz.sub'),
                     buttonColor: AppPalette.accentLavender,
                     onTap: _navigateToQuizGame,
                   ),
@@ -617,12 +702,12 @@ class _HomeScreenState extends State<HomeScreen> {
                   _buildMenuCard(
                     bgColor: AppPalette.pink,
                     iconAsset: 'images/icons/Progress.png',
-                    title: 'Progress',
-                    subtitle: 'Pantau perkembangan\nbelajarmu',
+                    title: context.tr('menu.progress'),
+                    subtitle: context.tr('menu.progress.sub'),
                     buttonColor: AppPalette.accentPink,
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (context) => HasilQuizScreen(userName: widget.userName),
+                        builder: (context) => HasilQuizScreen.progress(userName: widget.userName),
                       ),
                     ),
                   ),
@@ -632,8 +717,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   _buildMenuCard(
                     bgColor: AppPalette.blue,
                     iconAsset: 'images/icons/TanyaAI.png',
-                    title: 'Tanya AI',
-                    subtitle: 'Tanya soal matematika\n& main game seru',
+                    title: context.tr('menu.ai'),
+                    subtitle: context.tr('menu.ai.sub'),
                     buttonColor: AppPalette.accentBlue,
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
@@ -644,7 +729,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ],
               ),
             ),
-            _buildBottomNav(),
+            const AppBottomNav(current: AppNavTab.home),
           ],
         ),
       ),
@@ -729,115 +814,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildBottomNav() {
-    return Container(
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: const BorderRadius.vertical(top: Radius.circular(32)),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withAlpha(12),
-            blurRadius: 16,
-            offset: const Offset(0, -2),
-          ),
-        ],
-      ),
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceAround,
-        children: [
-          _buildNavItem(
-            index: 0,
-            iconAsset: 'images/icons/Home.png',
-            label: 'Home',
-            isSelected: _currentNavIndex == 0,
-            onTap: () => setState(() => _currentNavIndex = 0),
-          ),
-          _buildNavItem(
-            index: 1,
-            iconAsset: 'images/icons/Materi.png',
-            label: 'Materi',
-            isSelected: _currentNavIndex == 1,
-            onTap: _navigateToMateri,
-          ),
-          _buildNavItem(
-            index: 2,
-            iconAsset: 'images/icons/Petunjuk.png',
-            label: 'Petunjuk',
-            isSelected: _currentNavIndex == 2,
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (context) => PetunjukScreen(
-                    userName: widget.userName,
-                    userKelas: widget.userKelas,
-                    userSekolah: widget.userSekolah,
-                  ),
-                ),
-              );
-            },
-          ),
-          _buildNavItem(
-            index: 3,
-            iconAsset: 'images/icons/Profil.png',
-            label: 'Profil',
-            isSelected: _currentNavIndex == 3,
-            onTap: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (context) => ProfilScreen(
-                    userName: widget.userName,
-                    userKelas: widget.userKelas,
-                    userSekolah: widget.userSekolah,
-                  ),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNavItem({
-    required int index,
-    required String iconAsset,
-    required String label,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-            decoration: BoxDecoration(
-              color: isSelected ? AppPalette.yellow : Colors.transparent,
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Image.asset(
-              iconAsset,
-              width: 26,
-              height: 26,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            label,
-            style: GoogleFonts.fredoka(
-              fontSize: 12,
-              fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              color: isSelected ? AppPalette.accentYellow : AppPalette.textDark,
-            ),
-          ),
-        ],
       ),
     );
   }
@@ -2341,7 +2317,7 @@ class QuizGameMenuScreen extends StatelessWidget {
                               Navigator.push(
                                 context,
                                 MaterialPageRoute(
-                                  builder: (context) => HasilQuizScreen(userName: userName),
+                                  builder: (context) => HasilQuizScreen.progress(userName: userName),
                                 ),
                               );
                             },
@@ -3671,6 +3647,11 @@ class _MenjodohkanScreenState extends State<MenjodohkanScreen> {
                             final matchSalah = 4 - matchBenar;
                             final totalBenar = widget.initialBenar + matchBenar;
                             final totalSalah = widget.initialSalah + matchSalah;
+                            // Simpan hasil ronde ini ke progress belajar siswa.
+                            ProgressStore.instance.recordRound(
+                              benar: totalBenar,
+                              salah: totalSalah,
+                            );
                             Navigator.push(
                               context,
                               MaterialPageRoute(
@@ -3880,13 +3861,18 @@ class HasilQuizScreen extends StatelessWidget {
   const HasilQuizScreen({
     super.key,
     required this.userName,
-    this.benarCount = 8,
-    this.salahCount = 2,
+    this.benarCount = 0,
+    this.salahCount = 0,
   });
+
+  /// Menampilkan akumulasi progress siswa (dari ProgressStore) untuk menu Progress / Hasil Quiz.
+  HasilQuizScreen.progress({super.key, required this.userName})
+      : benarCount = ProgressStore.instance.totalBenar,
+        salahCount = ProgressStore.instance.totalSalah;
 
   int get _calculatedScore {
     final total = benarCount + salahCount;
-    if (total <= 0) return 80;
+    if (total <= 0) return 0;
     return ((benarCount / total) * 100).round();
   }
 
