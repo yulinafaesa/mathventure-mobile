@@ -9,6 +9,8 @@ import 'app_session.dart';
 import 'app_settings.dart';
 import 'app_strings.dart';
 import 'petunjuk_profil.dart';
+import 'profil.dart' show ProfilPage, PengaturanPage, PetunjukPage;
+import 'profil_support.dart' show ProgressPage;
 import 'progress_store.dart';
 import 'settings_screen.dart';
 import 'widgets/app_bottom_nav.dart';
@@ -59,19 +61,11 @@ class _MathVentureAppState extends State<MathVentureApp> with WidgetsBindingObse
       case AppRoutes.quiz:
         page = QuizGameMenuScreen(userName: AppSession.nama);
       case AppRoutes.petunjuk:
-        page = PetunjukScreen(
-          userName: AppSession.nama,
-          userKelas: AppSession.kelas,
-          userSekolah: AppSession.sekolah,
-        );
+        page = const PetunjukPage();
       case AppRoutes.profil:
-        page = ProfilScreen(
-          userName: AppSession.nama,
-          userKelas: AppSession.kelas,
-          userSekolah: AppSession.sekolah,
-        );
+        page = const ProfilPage();
       case AppRoutes.pengaturan:
-        page = const SettingsScreen();
+        page = const PengaturanPage();
       default:
         return null;
     }
@@ -707,7 +701,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     buttonColor: AppPalette.accentPink,
                     onTap: () => Navigator.of(context).push(
                       MaterialPageRoute(
-                        builder: (context) => HasilQuizScreen.progress(userName: widget.userName),
+                        builder: (context) => const ProgressPage(),
                       ),
                     ),
                   ),
@@ -838,7 +832,38 @@ class _MateriScreenState extends State<MateriScreen> {
   @override
   void initState() {
     super.initState();
+    ProgressStore.instance.addListener(_onProgress);
     _loadMateriFromBackend();
+  }
+
+  @override
+  void dispose() {
+    ProgressStore.instance.removeListener(_onProgress);
+    super.dispose();
+  }
+
+  void _onProgress() {
+    if (mounted) setState(() {});
+  }
+
+  String _labelPersen(String judul) {
+    final p = ProgressStore.instance.persen(judul);
+    return p == 0 ? 'Belum dimulai' : '$p% selesai';
+  }
+
+  double _nilaiPersen(String judul) => ProgressStore.instance.persen(judul) / 100.0;
+
+  /// Materi bawaan (dipakai bila server mati) dibuka lewat layar materi umum.
+  void _bukaMateriBawaan(String judul, String deskripsi) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => DynamicMateriDetailScreen(
+          userName: userName,
+          materi: MateriModel(id: 0, judul: judul, deskripsi: deskripsi),
+        ),
+      ),
+    );
   }
 
   Future<void> _loadMateriFromBackend() async {
@@ -849,6 +874,7 @@ class _MateriScreenState extends State<MateriScreen> {
           _backendMateri = list;
           _loadingMateri = false;
         });
+        ProgressStore.instance.setDaftar(list.map((e) => e.judul).toList());
         return;
       }
     } catch (_) {
@@ -856,6 +882,7 @@ class _MateriScreenState extends State<MateriScreen> {
     }
     if (mounted) {
       setState(() => _loadingMateri = false);
+      ProgressStore.instance.setDaftar(ProgressStore.daftarBawaan);
     }
   }
 
@@ -968,10 +995,8 @@ class _MateriScreenState extends State<MateriScreen> {
                         'images/icons/BentukGeometri.png',
                         'images/icons/Materi.png',
                       ];
-                      final progressVal = idx == 0 ? 0.55 : (idx == 1 ? 0.40 : 0.0);
-                      final progressText = idx == 0
-                          ? '55% selesai'
-                          : (idx == 1 ? '40% selesai' : 'Belum dimulai');
+                      final progressVal = _nilaiPersen(m.judul);
+                      final progressText = _labelPersen(m.judul);
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 14),
                         child: _buildMateriItemCard(
@@ -1000,8 +1025,8 @@ class _MateriScreenState extends State<MateriScreen> {
                       fit: BoxFit.contain,
                     ),
                     title: 'Mengenal Bilangan',
-                    progressValue: 0.55,
-                    progressLabel: '55% selesai',
+                    progressValue: _nilaiPersen('Mengenal Bilangan'),
+                    progressLabel: _labelPersen('Mengenal Bilangan'),
                     accentColor: AppPalette.accentPink,
                     onTap: () {
                       Navigator.push(
@@ -1022,10 +1047,13 @@ class _MateriScreenState extends State<MateriScreen> {
                       fit: BoxFit.contain,
                     ),
                     title: 'Penjumlahan & Pengurangan',
-                    progressValue: 0.40,
-                    progressLabel: '40% selesai',
+                    progressValue: _nilaiPersen('Penjumlahan & Pengurangan'),
+                    progressLabel: _labelPersen('Penjumlahan & Pengurangan'),
                     accentColor: AppPalette.accentBlue,
-                    onTap: () {},
+                    onTap: () => _bukaMateriBawaan(
+                      'Penjumlahan & Pengurangan',
+                      'Belajar menambah dan mengurangi bilangan dengan cara yang mudah dan menyenangkan.',
+                    ),
                   ),
                   const SizedBox(height: 14),
                   _buildMateriItemCard(
@@ -1037,10 +1065,13 @@ class _MateriScreenState extends State<MateriScreen> {
                       fit: BoxFit.contain,
                     ),
                     title: 'Bentuk Geometri',
-                    progressValue: 0.0,
-                    progressLabel: 'Belum dimulai',
+                    progressValue: _nilaiPersen('Bentuk Geometri'),
+                    progressLabel: _labelPersen('Bentuk Geometri'),
                     accentColor: AppPalette.accentYellow,
-                    onTap: () {},
+                    onTap: () => _bukaMateriBawaan(
+                      'Bentuk Geometri',
+                      'Mengenal bentuk-bentuk dasar seperti persegi, segitiga, lingkaran, dan persegi panjang.',
+                    ),
                   ),
                   const SizedBox(height: 14),
                   _buildMateriItemCard(
@@ -1078,10 +1109,13 @@ class _MateriScreenState extends State<MateriScreen> {
                       ),
                     ),
                     title: 'Perbandingan Ukuran',
-                    progressValue: 0.0,
-                    progressLabel: 'Belum dimulai',
+                    progressValue: _nilaiPersen('Perbandingan Ukuran'),
+                    progressLabel: _labelPersen('Perbandingan Ukuran'),
                     accentColor: AppPalette.accentLavender,
-                    onTap: () {},
+                    onTap: () => _bukaMateriBawaan(
+                      'Perbandingan Ukuran',
+                      'Membandingkan benda: mana yang lebih panjang, lebih pendek, lebih besar, atau lebih kecil.',
+                    ),
                   ),
                   ],
                   const SizedBox(height: 24),
@@ -1254,6 +1288,10 @@ class _DynamicMateriDetailScreenState extends State<DynamicMateriDetailScreen> {
   @override
   void initState() {
     super.initState();
+    // Dibuka = dipelajari (ditunda sampai layar selesai dibangun).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ProgressStore.instance.markDipelajari(widget.materi.judul);
+    });
     _loadRelatedSoal();
   }
 
@@ -1956,6 +1994,7 @@ class _MengenalBilanganDetailScreenState extends State<MengenalBilanganDetailScr
             ),
             onPressed: () {
               setState(() => _currentPage = 2);
+              ProgressStore.instance.markDipelajari('Mengenal Bilangan');
             },
             child: Text(
               'Lanjut',
@@ -2109,6 +2148,7 @@ class _MengenalBilanganDetailScreenState extends State<MengenalBilanganDetailScr
               ),
             ),
             onPressed: () {
+              ProgressStore.instance.markDipelajari('Mengenal Bilangan');
               Navigator.push(
                 context,
                 MaterialPageRoute(
@@ -2738,6 +2778,72 @@ class _SpinGameScreenState extends State<SpinGameScreen>
     });
   }
 
+  void _isiJawaban(String teks) {
+    _answerController.value = TextEditingValue(
+      text: teks,
+      selection: TextSelection.collapsed(offset: teks.length),
+    );
+  }
+
+  void _tekanAngka(String angka) {
+    if (_answerController.text.length >= 40) return;
+    _isiJawaban(_answerController.text + angka);
+  }
+
+  void _hapusAngka() {
+    final teks = _answerController.text;
+    if (teks.isEmpty) return;
+    _isiJawaban(teks.substring(0, teks.length - 1));
+  }
+
+  /// Tombol Cek: tampilkan bintang "Benar" atau silang "Salah".
+  /// Nilai akhir tetap dihitung di akhir rangkaian game dan dilihat di skor.
+  Future<void> _cekJawaban() async {
+    final input = _answerController.text.trim();
+    if (input.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Isi jawabanmu dulu ya')),
+      );
+      return;
+    }
+    final expected =
+        (_wheelQuestions[_selectedColorIndex]['answer'] ?? '').toString().trim().toLowerCase();
+    await _tampilkanUmpanBalik(context, input.toLowerCase() == expected);
+  }
+
+  Widget _tombolKeypad(
+    String label,
+    VoidCallback onTap, {
+    Color warna = Colors.white,
+    Color teks = const Color(0xFF3A2A22),
+  }) {
+    return Material(
+      color: warna,
+      elevation: 3,
+      shadowColor: Colors.black38,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: onTap,
+        child: SizedBox(
+          height: 46,
+          child: Center(
+            child: Text(
+              label,
+              style: GoogleFonts.fredoka(
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
+                color: teks,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _tombolAngka(String angka) => _tombolKeypad(angka, () => _tekanAngka(angka));
+
   @override
   Widget build(BuildContext context) {
     final currentQ = _wheelQuestions[_selectedColorIndex];
@@ -2795,7 +2901,7 @@ class _SpinGameScreenState extends State<SpinGameScreen>
                 child: Column(
                   children: [
                     Text(
-                      'Pilih roda dan jawab soal yang muncul!',
+                      'Putar roda, lalu ketik jawabanmu!',
                       textAlign: TextAlign.center,
                       style: GoogleFonts.fredoka(
                         fontSize: 16,
@@ -2885,37 +2991,88 @@ class _SpinGameScreenState extends State<SpinGameScreen>
                     ),
                     const SizedBox(height: 16),
 
-                    // Input Field
+                    // Kolom jawaban: bisa diketik (huruf dan angka) lewat keyboard
+                    // HP/laptop, atau memakai keypad angka di bawahnya.
                     Container(
+                      width: double.infinity,
+                      constraints: const BoxConstraints(maxWidth: 340),
                       decoration: BoxDecoration(
                         color: Colors.white,
-                        borderRadius: BorderRadius.circular(24),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withAlpha(8),
-                            blurRadius: 8,
-                            offset: const Offset(0, 3),
-                          ),
-                        ],
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFF8A6FE8), width: 2),
                       ),
                       child: TextField(
                         controller: _answerController,
+                        keyboardType: TextInputType.text,
+                        textInputAction: TextInputAction.done,
+                        onSubmitted: (_) => _cekJawaban(),
                         style: GoogleFonts.fredoka(
-                          fontSize: 15,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
                           color: AppPalette.textDark,
                         ),
                         decoration: InputDecoration(
-                          hintText: 'Masukkan jawabanmu di sini',
+                          hintText: 'Ketik jawabanmu di sini',
                           hintStyle: GoogleFonts.fredoka(
+                            fontSize: 15,
                             color: AppPalette.textHint,
-                            fontSize: 14,
                           ),
-                          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+                          contentPadding:
+                              const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
                           border: InputBorder.none,
                         ),
                       ),
                     ),
-                    const SizedBox(height: 36),
+                    const SizedBox(height: 14),
+
+                    // Keypad angka: 1-9, Hapus, 0, Cek
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 340),
+                      child: Column(
+                        children: [
+                          for (final baris in const [
+                            ['1', '2', '3'],
+                            ['4', '5', '6'],
+                            ['7', '8', '9'],
+                          ])
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 10),
+                              child: Row(
+                                children: [
+                                  for (int i = 0; i < baris.length; i++) ...[
+                                    if (i > 0) const SizedBox(width: 10),
+                                    Expanded(child: _tombolAngka(baris[i])),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          Row(
+                            children: [
+                              Expanded(
+                                child: _tombolKeypad(
+                                  'Hapus',
+                                  _hapusAngka,
+                                  warna: const Color(0xFFFFD9E2),
+                                  teks: const Color(0xFFD32F4F),
+                                ),
+                              ),
+                              const SizedBox(width: 10),
+                              Expanded(child: _tombolAngka('0')),
+                              const SizedBox(width: 10),
+                              Expanded(
+                                child: _tombolKeypad(
+                                  'Cek',
+                                  _cekJawaban,
+                                  warna: const Color(0xFF7FCB8F),
+                                  teks: Colors.white,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 24),
 
                     // Action buttons: Ulangi & Lanjut
                     Row(
@@ -2989,6 +3146,69 @@ class _SpinGameScreenState extends State<SpinGameScreen>
       ),
     );
   }
+}
+
+/// Umpan balik jawaban: bintang timbul + "Benar!" atau tanda silang + "Salah".
+Future<void> _tampilkanUmpanBalik(BuildContext context, bool benar) {
+  return showDialog<void>(
+    context: context,
+    builder: (ctx) => Dialog(
+      backgroundColor: Colors.white,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(28)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(28, 28, 28, 20),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TweenAnimationBuilder<double>(
+              tween: Tween<double>(begin: 0.3, end: 1.0),
+              duration: const Duration(milliseconds: 600),
+              curve: Curves.elasticOut,
+              builder: (context, nilai, anak) =>
+                  Transform.scale(scale: nilai, child: anak),
+              child: benar
+                  ? Image.asset('images/icons/Bintang.png', width: 96, height: 96)
+                  : Container(
+                      width: 84,
+                      height: 84,
+                      decoration: const BoxDecoration(
+                        color: Color(0xFFEC407A),
+                        shape: BoxShape.circle,
+                      ),
+                      child: const Icon(Icons.close_rounded, color: Colors.white, size: 52),
+                    ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              benar ? 'Benar!' : 'Salah',
+              style: GoogleFonts.fredoka(
+                fontSize: 28,
+                fontWeight: FontWeight.w700,
+                color: benar ? const Color(0xFF3DA66A) : const Color(0xFFEC407A),
+              ),
+            ),
+            const SizedBox(height: 20),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF8A6FE8),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                ),
+                onPressed: () => Navigator.of(ctx).pop(),
+                child: Text(
+                  'OK',
+                  style: GoogleFonts.fredoka(fontSize: 16, fontWeight: FontWeight.w600),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class BigWheelPainter extends CustomPainter {
@@ -3913,10 +4133,12 @@ class HasilQuizScreen extends StatelessWidget {
               ),
             ),
             Expanded(
+              child: Center(
+                child: SingleChildScrollView(
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 28.0),
                 child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     // 3 STARS
                     Row(
@@ -4180,6 +4402,8 @@ class HasilQuizScreen extends StatelessWidget {
                       ],
                     ),
                   ],
+                ),
+              ),
                 ),
               ),
             ),

@@ -61,7 +61,7 @@ class MusicService {
   MusicService._();
   static final MusicService instance = MusicService._();
 
-  static const String _asset = 'audio/backsound.wav';
+  static const String _asset = 'audio/backsound.mp3';
 
   AudioPlayer? _player;
   bool _playing = false;
